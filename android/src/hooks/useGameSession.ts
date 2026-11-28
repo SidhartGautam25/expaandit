@@ -461,8 +461,7 @@ export function useGameSession(options?: {
 
   const handleTileTap = (row: number, col: number) => playHumanAction({ type: "spawn", row, col });
   const handleSpawn = handleTileTap;
-  const handleTileLongPress = (row: number, col: number) =>
-    playHumanAction({ type: "spawn_green", row, col });
+  const handleTileLongPress = handleTileTap;
 
   const handleExtrude = (boxId: string, direction: ExtrudeDirection) =>
     playHumanAction({ type: "extrude", boxId, direction });

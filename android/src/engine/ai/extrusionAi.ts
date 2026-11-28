@@ -287,7 +287,7 @@ function orderActions(
     ? [
         ranked.find(({ action, owner }) => action.type === "extrude" && owner === rival),
         ranked.find(({ action, owner }) => action.type === "spawn" && owner === player),
-        ranked.find(({ action }) => action.type === "slide" || action.type === "spawn_green"),
+        ranked.find(({ action }) => action.type === "slide"),
         ranked.find(({ action, owner }) => action.type === "extrude" && owner === null),
       ].filter((entry) => entry !== undefined)
     : [];

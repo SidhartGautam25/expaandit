@@ -246,16 +246,12 @@ export function GridBoard({
   };
 
   const { cellMoves, blockMoves } = useMemo(() => {
-    const cellMoves = new Map<number, { spawn: boolean; green: boolean }>();
+    const cellMoves = new Set<number>();
     const blockMoves = new Map<string, BlockMove[]>();
     for (const move of legalMoves) {
-      if (move.type === "spawn" || move.type === "spawn_green") {
-        const index = move.row * board.cols + move.col;
-        const choices = cellMoves.get(index) ?? { spawn: false, green: false };
-        if (move.type === "spawn") choices.spawn = true;
-        else choices.green = true;
-        cellMoves.set(index, choices);
-      } else {
+      if (move.type === "spawn") {
+        cellMoves.add(move.row * board.cols + move.col);
+      } else if (move.type === "extrude" || move.type === "slide") {
         const choices = blockMoves.get(move.boxId) ?? [];
         choices.push(move);
         blockMoves.set(move.boxId, choices);
@@ -301,15 +297,11 @@ export function GridBoard({
             const zone = getCellTerritoryZone(board, row, col);
             if (zone === "void") return null;
 
-            const choices = cellMoves.get(row * board.cols + col);
+            const canSpawn = cellMoves.has(row * board.cols + col);
             const cellBg = zone === "neutral" ? EXTRUSION_THEME.neutral.bg : EXTRUSION_THEME[zone].territoryBg;
-            const spawn = choices?.spawn ? () => {
+            const spawn = canSpawn ? () => {
               setSelection(null);
               (onSpawn ?? onTileTap)(row, col);
-            } : undefined;
-            const placeGreen = choices?.green && onTileLongPress ? () => {
-              setSelection(null);
-              onTileLongPress(row, col);
             } : undefined;
 
             return (
@@ -321,15 +313,10 @@ export function GridBoard({
                   { backgroundColor: cellBg, borderRadius: tileRadius },
                   pressed && styles.pressedCell,
                 ]}
-                disabled={disabled || (!spawn && !placeGreen)}
+                disabled={disabled || !spawn}
                 accessibilityRole="button"
                 accessibilityLabel={`Empty tile, row ${row + 1}, column ${col + 1}`}
-                accessibilityActions={placeGreen ? [{ name: "placeGreen", label: "Place green block" }] : undefined}
-                onAccessibilityAction={placeGreen && !disabled ? (event) => {
-                  if (event.nativeEvent.actionName === "placeGreen") placeGreen();
-                } : undefined}
                 onPress={spawn}
-                onLongPress={placeGreen}
               />
             );
           })

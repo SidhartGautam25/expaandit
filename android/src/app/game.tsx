@@ -621,9 +621,6 @@ export default function GameScreen() {
               density={layoutDensity}
             />
           </View>
-          {/*!isInteractionDisabled && legalMoves.some((move) => move.type === "spawn_green") && (
-            <Text style={styles.greenPlacementHint}>Hold an empty neutral tile to place a green block.</Text>
-          )*/}
         </View>
 
         <View

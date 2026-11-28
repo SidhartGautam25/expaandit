@@ -352,11 +352,18 @@ function unionBounds(a: RectBounds, b: RectBounds): RectBounds {
 }
 
 function fitsGrowthLimit(bounds: RectBounds, subBoard: SubBoardConfig): boolean {
+  const blockHeight = bounds.r2 - bounds.r1 + 1;
+  const blockWidth = bounds.c2 - bounds.c1 + 1;
+  const subBoardHeight = subBoard.r2 - subBoard.r1 + 1;
+  const subBoardWidth = subBoard.c2 - subBoard.c1 + 1;
+
   return (
     bounds.r1 >= subBoard.r1 &&
     bounds.r2 <= subBoard.r2 &&
     bounds.c1 >= subBoard.c1 &&
-    bounds.c2 <= subBoard.c2
+    bounds.c2 <= subBoard.c2 &&
+    (subBoardHeight <= 1 || blockHeight < subBoardHeight) &&
+    (subBoardWidth <= 1 || blockWidth < subBoardWidth)
   );
 }
 
@@ -389,8 +396,13 @@ function planExpansion(
 
       const target = board.boxes[id];
       if (!target) return null;
-      if (target.blockType === "wall") return null;
-      if (box.owner === null && target.owner !== null) return null;
+
+      // Only blocks created by players (owner !== null && blockType === "standard") can be gulped.
+      // Blue neutral blocks, green sliding blocks, wall blocks, etc. can never be gulped.
+      if (target.owner === null || target.blockType !== "standard") return null;
+
+      // Non-player blocks (box.owner === null) cannot gulp any block.
+      if (box.owner === null) return null;
 
       const list = targetCellsMap.get(id) ?? [];
       list.push(cell);
@@ -511,7 +523,6 @@ export function getLegalExtrusionActions(
         if (board.cellMap[row]?.[col] !== null) continue;
         const zone = territoryInSubBoard(subBoard, row, col, whiteCells, whiteRows);
         moves.push({ type: "spawn", row, col, territoryOwner: getTerritoryOwner(zone) });
-        if (zone === "neutral") moves.push({ type: "spawn_green", row, col });
       }
     }
   }
@@ -601,16 +612,16 @@ function updateBox(
   return { ...board, cellMap, boxes };
 }
 
-function placeSingleBlock(board: GameBoard, row: number, col: number, owner: Player | null) {
+function placeSingleBlock(board: GameBoard, row: number, col: number, owner: Player) {
   // Plans can refer to a new block on their second action, so IDs must be repeatable.
-  const prefix = (owner === null ? "green-" : "spawn-") + row + "-" + col;
+  const prefix = "spawn-" + row + "-" + col;
   let id = prefix;
   for (let n = 2; board.boxes[id]; n++) id = prefix + "-" + n;
 
   const cell = { row, col };
   const box: GameBox = {
     id,
-    blockType: owner === null ? "movable_green" : "standard",
+    blockType: "standard",
     size: 1,
     captureThreshold: 1,
     cells: [cell],
@@ -620,9 +631,7 @@ function placeSingleBlock(board: GameBoard, row: number, col: number, owner: Pla
     owner,
     claimedBy: owner,
     frozenBy: null,
-    baseColor: owner === null
-      ? EXTRUSION_THEME.greenBlock.primary
-      : owner === 1 ? PLAYER_1_PRIMARY : PLAYER_2_PRIMARY,
+    baseColor: owner === 1 ? PLAYER_1_PRIMARY : PLAYER_2_PRIMARY,
   };
   return { board: updateBox(board, box, [cell]), boxId: id };
 }
@@ -701,15 +710,7 @@ export function executeExtrusionAction(
       return result ? { board: result.board, changedCells: [{ row, col }] } : null;
     }
     case "spawn_green": {
-      const { row, col } = action;
-      if (
-        board.cellMap[row]?.[col] !== null ||
-        getCellTerritoryZone(board, row, col) !== "neutral"
-      ) {
-        return null;
-      }
-      const result = placeSingleBlock(board, row, col, null);
-      return { board: result.board, changedCells: [{ row, col }] };
+      return null;
     }
     case "extrude": {
       const result = executeExtrusion(board, action.boxId, action.direction);
