@@ -100,11 +100,22 @@ function ExtrudedBlockItem({
   box, layout, borderRadius, moves, disabled,
   player1ColorHex, player2ColorHex, isSelected, onSelect, onAction,
 }: ExtrudedBlockItemProps) {
+  const wall = box.blockType === "wall";
   const green = box.blockType === "movable_green";
   const neutral = box.owner === null;
-  const canInteract = !disabled && moves.length > 0;
-  const blockTheme = green ? EXTRUSION_THEME.greenBlock : EXTRUSION_THEME.neutralBlock;
-  const backgroundColor = neutral ? blockTheme.primary : box.owner === 1 ? player1ColorHex : player2ColorHex;
+  const canInteract = !disabled && moves.length > 0 && !wall;
+  const blockTheme = wall
+    ? EXTRUSION_THEME.wallBlock
+    : green
+      ? EXTRUSION_THEME.greenBlock
+      : EXTRUSION_THEME.neutralBlock;
+  const backgroundColor = wall
+    ? EXTRUSION_THEME.wallBlock.primary
+    : neutral
+      ? blockTheme.primary
+      : box.owner === 1
+        ? player1ColorHex
+        : player2ColorHex;
   const acted = useRef(false);
 
   const panResponder = useMemo(() => PanResponder.create({
@@ -133,21 +144,30 @@ function ExtrudedBlockItem({
 
   return (
     <View
-      accessible
-      accessibilityLabel={green ? "Green sliding block" : neutral ? "Black block" : "Player " + box.owner + " block"}
+      accessible={!wall}
+      accessibilityLabel={
+        wall
+          ? "Wall obstacle"
+          : green
+            ? "Green sliding block"
+            : neutral
+              ? "Blue block"
+              : "Player " + box.owner + " block"
+      }
       accessibilityActions={canInteract ? [{ name: "activate", label: "Select block" }] : undefined}
       onAccessibilityAction={canInteract ? () => onSelect(box.id) : undefined}
       style={[
         styles.claimedBlock,
         layout,
         {
-          borderRadius,
+          borderRadius: wall ? 0 : borderRadius,
           backgroundColor,
           borderColor: isSelected ? EXTRUSION_THEME.board.frameBg : blockTheme.border,
-          borderWidth: isSelected ? 2 : neutral ? 1 : 0,
+          borderWidth: isSelected ? 2 : wall ? 0 : neutral ? 1 : 0,
         },
       ]}
-      {...panResponder.panHandlers}
+      pointerEvents={wall ? "none" : "auto"}
+      {...(wall ? {} : panResponder.panHandlers)}
     >
       {green && <Text style={[styles.greenIcon, { fontSize: Math.min(18, layout.width / 2) }]}>✥</Text>}
     </View>

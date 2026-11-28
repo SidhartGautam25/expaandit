@@ -25,8 +25,12 @@ export const EXTRUSION_THEME = {
     bg: CREAM,
   },
   neutralBlock: {
+    primary: "#3B82F6",
+    border: "#2563EB",
+  },
+  wallBlock: {
     primary: BLACK,
-    border: "#68615C",
+    border: "transparent",
   },
   greenBlock: {
     primary: "#34D399",

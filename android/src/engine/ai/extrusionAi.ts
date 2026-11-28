@@ -140,6 +140,9 @@ function expansionGain(expansion: ExpansionPlan, owner: Player | null, player: P
   for (const target of expansion.gulped) {
     gain -= scoreSign(target.owner, player) * target.cells.length;
   }
+  for (const target of expansion.shrunk) {
+    gain -= scoreSign(target.box.owner, player) * target.lostCellsCount;
+  }
   return gain;
 }
 
@@ -227,7 +230,7 @@ function positionKey(board: GameBoard, search: Search): string {
         label = String.fromCharCode(256 + labels.size);
         labels.set(id, label);
         const box = board.boxes[id];
-        kinds += box?.blockType === "movable_green" ? "g" : (box?.owner ?? "b");
+        kinds += box?.blockType === "wall" ? "w" : box?.blockType === "movable_green" ? "g" : (box?.owner ?? "b");
       }
       cells += label;
     }

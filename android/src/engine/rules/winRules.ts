@@ -1,7 +1,7 @@
 import type { GameBoard } from "../../types/board";
 import type { Player } from "../../types/game";
 import type { WinState } from "../../types/engine";
-import { computeExtrusionScores, hasAnyPlayableMoveOnBoard } from "../extrusion/extrusionEngine";
+import { computeExtrusionScores, hasAnyPlayableMoveOnBoard, isBoardCompletelyFull } from "../extrusion/extrusionEngine";
 
 export function checkWinCondition(
   board: GameBoard,
@@ -9,7 +9,8 @@ export function checkWinCondition(
   unlockedWhiteRows = board.unlockedWhiteRows
 ): WinState {
   const { player1Score, player2Score, totalCells } = computeExtrusionScores(board);
-  const isOver = !hasAnyPlayableMoveOnBoard(board, unlockedWhiteRows);
+  const isFull = isBoardCompletelyFull(board);
+  const isOver = isFull || !hasAnyPlayableMoveOnBoard(board, unlockedWhiteRows);
   let winner: Player | "draw" | null = null;
   if (isOver) {
     if (player1Score > player2Score) winner = 1;
