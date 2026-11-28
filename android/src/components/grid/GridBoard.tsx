@@ -173,7 +173,7 @@ export function GridBoard({
   const [selection, setSelection] = useState<{ id: string; player: Player } | null>(null);
 
   const isTight = layoutDensity === "tight";
-  const framePadding = isTight ? 8 : 12;
+  const borderPadding = isTight ? 4 : 5;
   const maxBoardWidth = Math.min(screenWidth - (isTight ? 12 : 16), 460);
   const gridGap = isTight ? 3 : 4;
   const extraSubBoardGap = gridGap * 3;
@@ -197,11 +197,11 @@ export function GridBoard({
   }, [board.subBoards, extraSubBoardGap]);
 
   const { metrics: fittedMetrics } = fitBoardLayout(
-    maxBoardWidth - framePadding * 2 - extraWidth,
-    maxBoardHeight - framePadding * 2 - extraHeight,
+    maxBoardWidth - extraWidth,
+    maxBoardHeight - extraHeight,
     board.cols,
     board.rows,
-    { padding: gridGap, gap: gridGap }
+    { padding: borderPadding, gap: gridGap }
   );
   const metrics = {
     ...fittedMetrics,
@@ -265,9 +265,17 @@ export function GridBoard({
   const selectedGreen = selectedBox?.blockType === "movable_green";
 
   return (
-    <View style={[styles.boardFrame, { padding: framePadding }]}>
-      <View style={[styles.container, { width: width + extraWidth, height: height + extraHeight }]}>
-        {Array.from({ length: board.rows }, (_, row) =>
+    <View
+      style={[
+        styles.container,
+        {
+          width: width + extraWidth,
+          height: height + extraHeight,
+          borderRadius: Math.max(14, Math.round(tileRadius + borderPadding)),
+        },
+      ]}
+    >
+      {Array.from({ length: board.rows }, (_, row) =>
           Array.from({ length: board.cols }, (_, col) => {
             if (board.cellMap[row]?.[col] !== null) return null;
             const zone = getCellTerritoryZone(board, row, col);
@@ -344,19 +352,19 @@ export function GridBoard({
           );
         })}
       </View>
-    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  boardFrame: {
-    borderRadius: 20,
-    backgroundColor: EXTRUSION_THEME.board.frameBg,
-    alignSelf: "center",
-  },
   container: {
     backgroundColor: EXTRUSION_THEME.board.canvasBg,
+    alignSelf: "center",
     overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
   },
   gridCell: {
     position: "absolute",
