@@ -40,12 +40,11 @@ export function CampaignLevelSelector({
             const isCompleted = completedLevelIds.includes(level.id);
             const canSelect = !disabled && !isLocked;
 
-            const hasGreen = level.neutralBlocks?.some((block) => block.blockType === "movable_green");
+            const hasBlack = level.neutralBlocks?.some((block) => block.blockType !== "movable_green");
             const featureTag = level.campaignNumber === 0
               ? "Tutorial"
-              : hasGreen ? "Sliding blocks"
               : level.subBoards?.length ? "Sub-boards"
-              : level.neutralBlocks?.length ? "Black blocks" : "Open board";
+              : hasBlack ? "Black blocks" : "Sliding blocks";
             const botName = `${getExtrusionDifficultyName(level.botDifficulty)} (Lvl ${level.botDifficulty})`;
 
             return (

@@ -10,8 +10,8 @@ import {
   checkWinCondition,
   computeExtrusionScores,
   executeExtrusionAction,
-  getExtrusionMoveOptions,
-  getExtrusionTurn,
+  getActionOwner,
+  getLegalExtrusionActions,
   type ExtrusionAction,
   type ExtrudeDirection,
 } from "../engine/gameEngine";
@@ -172,6 +172,15 @@ export function useGameSession(options?: {
       if (loadedSessionKeyRef.current === sessionKey && boardRef.current === pendingBoard) {
         initializeFromLevel(targetLevel);
       }
+      return;
+    }
+
+    const unopened = targetLevel.campaignNumber > 0 && !targetLevel.hidden &&
+      snap.activePlayer === 1 && snap.turn.tapsRemaining === snap.turn.tapsPerTurn &&
+      snap.currentTurnMoves?.length === 0 && snap.lastPlayer1Moves?.length === 0 && snap.lastPlayer2Moves?.length === 0 &&
+      Object.values(snap.board.boxes).every((box) => box.owner === null && box.blockType !== "movable_green");
+    if (unopened) {
+      initializeFromLevel(targetLevel);
       return;
     }
 
@@ -353,10 +362,7 @@ export function useGameSession(options?: {
       player !== activePlayerRef.current || currentTurn.tapsRemaining <= 0
     ) return null;
 
-    const { mode } = getExtrusionTurn(
-      getExtrusionMoveOptions(currentBoard), player, currentTurn.forcedOpponentPlay
-    );
-    const result = executeExtrusionAction(currentBoard, action, player, mode);
+    const result = executeExtrusionAction(currentBoard, action, player);
     if (!result) return null;
 
     if (
@@ -373,7 +379,6 @@ export function useGameSession(options?: {
         ...currentTurn,
         tapsRemaining: remaining,
         normalTapUsedThisTurn: true,
-        forcedOpponentPlay: !!currentTurn.forcedOpponentPlay || mode !== "own",
       };
       currentTurnMovesRef.current = moves;
     } else {
@@ -418,7 +423,6 @@ export function useGameSession(options?: {
               tapsRemaining: turn.tapsRemaining,
               tapsPerTurn: turn.tapsPerTurn,
               difficulty: level.botDifficulty,
-              forcedOpponentPlay: turn.forcedOpponentPlay,
               isCancelled: isStale,
             });
       } catch (error) {
@@ -429,10 +433,9 @@ export function useGameSession(options?: {
       const chosen = plan[0];
       let nextBoard = chosen ? playAction(chosen, 2) : null;
       if (!nextBoard) {
-        const { moves } = getExtrusionTurn(
-          getExtrusionMoveOptions(board), 2, turn.forcedOpponentPlay
-        );
-        nextBoard = moves[0] ? playAction(moves[0], 2) : null;
+        const moves = getLegalExtrusionActions(board);
+        const fallback = moves.find((move) => getActionOwner(board, move, 2) === 2) ?? moves[0];
+        nextBoard = fallback ? playAction(fallback, 2) : null;
         plan = [];
       }
       botPlanRef.current = nextBoard && plan.length > 1 && activePlayerRef.current === 2
@@ -467,11 +470,10 @@ export function useGameSession(options?: {
   const handleMoveBlock = (boxId: string, direction: ExtrudeDirection) =>
     playHumanAction({ type: "slide", boxId, direction });
 
-  const availableTurn = useMemo(() =>
-    board && winner === null && turn.tapsRemaining > 0
-      ? getExtrusionTurn(getExtrusionMoveOptions(board), activePlayer, turn.forcedOpponentPlay)
-      : null,
-  [board, activePlayer, turn, winner]);
+  const legalMoves = useMemo(
+    () => board && winner === null && turn.tapsRemaining > 0 ? getLegalExtrusionActions(board) : [],
+    [board, turn.tapsRemaining, winner]
+  );
 
   const activatePower = (powerId: PowerId) => {};
   const cancelPowerTargeting = () => {};
@@ -515,8 +517,7 @@ export function useGameSession(options?: {
     handleSpawn,
     handleExtrude,
     handleMoveBlock,
-    legalMoves: availableTurn?.moves ?? [],
-    isForcedOpponentPlay: availableTurn !== null && availableTurn.mode !== "own",
+    legalMoves,
     handleTileLongPress,
     activatePower,
     cancelPowerTargeting,

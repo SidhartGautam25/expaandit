@@ -1,4 +1,9 @@
-import { CampaignBlueprint } from "../types/campaignBlueprint";
+import type { CampaignBlueprint, NeutralBlockDef } from "../types/campaignBlueprint";
+
+const OPENING_GREEN_BLOCKS: NeutralBlockDef[] = [
+  { r1: 4, c1: 2, blockType: "movable_green" },
+  { r1: 5, c1: 3, blockType: "movable_green" },
+];
 
 /**
  * Main campaign stages (1–20) — all unified to 10×6 territorial grid.
@@ -17,7 +22,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     botDifficulty: 1,
   },
 
-  // ── Early Stages (1–4): Open 10×6 Battlefield (No Obstacles) ──
+  // ── Early Stages (1–4): 10×6 Battlefield with Sliding Green Blocks ──
   {
     id: "campaign-1",
     campaignNumber: 1,
@@ -26,6 +31,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     rows: 10,
     cols: 6,
     botDifficulty: 1,
+    neutralBlocks: OPENING_GREEN_BLOCKS,
   },
   {
     id: "campaign-2",
@@ -35,6 +41,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     rows: 10,
     cols: 6,
     botDifficulty: 2,
+    neutralBlocks: OPENING_GREEN_BLOCKS,
   },
   {
     id: "campaign-3",
@@ -44,6 +51,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     rows: 10,
     cols: 6,
     botDifficulty: 2,
+    neutralBlocks: OPENING_GREEN_BLOCKS,
   },
   {
     id: "campaign-4",
@@ -53,6 +61,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     rows: 10,
     cols: 6,
     botDifficulty: 3,
+    neutralBlocks: OPENING_GREEN_BLOCKS,
   },
 
   // ── Stage 5: Introduction of Neutral Black Block at the Center ──
@@ -67,6 +76,8 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     // 1 center 2×2 block at the exact midline center (rows 4–5, cols 2–3)
     neutralBlocks: [
       { r1: 4, c1: 2, r2: 5, c2: 3 },
+      { r1: 4, c1: 1, blockType: "movable_green" },
+      { r1: 5, c1: 4, blockType: "movable_green" },
     ],
   },
 
@@ -82,6 +93,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     neutralBlocks: [
       { r1: 3, c1: 2 }, // P1 territory center
       { r1: 6, c1: 3 }, // P2 territory center (180° symmetric)
+      ...OPENING_GREEN_BLOCKS,
     ],
   },
 
@@ -97,6 +109,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     neutralBlocks: [
       { r1: 2, c1: 1 }, // P1 outer wing
       { r1: 7, c1: 4 }, // P2 outer wing (180° symmetric)
+      ...OPENING_GREEN_BLOCKS,
     ],
   },
 
@@ -133,6 +146,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
       { r1: 3, c1: 4 },
       { r1: 6, c1: 1 },
       { r1: 8, c1: 3 },
+      ...OPENING_GREEN_BLOCKS,
     ],
   },
 
@@ -150,6 +164,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
       { r1: 4, c1: 4 },
       { r1: 5, c1: 1 },
       { r1: 5, c1: 4 },
+      ...OPENING_GREEN_BLOCKS,
     ],
   },
 
@@ -169,6 +184,10 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     subBoards: [
       { id: "sb-1", name: "Left Front", r1: 0, c1: 0, r2: 9, c2: 2 },
       { id: "sb-2", name: "Right Front", r1: 1, c1: 3, r2: 8, c2: 5 },
+    ],
+    neutralBlocks: [
+      { r1: 4, c1: 0, blockType: "movable_green" },
+      { r1: 5, c1: 2, blockType: "movable_green" },
     ],
   },
   {
@@ -203,6 +222,8 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     neutralBlocks: [
       { r1: 4, c1: 1 },
       { r1: 5, c1: 4 },
+      { r1: 4, c1: 3, blockType: "movable_green" },
+      { r1: 5, c1: 5, blockType: "movable_green" },
     ],
   },
 
@@ -220,6 +241,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
       { id: "sb-2", name: "Center Spine", r1: 1, c1: 2, r2: 8, c2: 3 },
       { id: "sb-3", name: "East Lane", r1: 0, c1: 4, r2: 9, c2: 5 },
     ],
+    neutralBlocks: OPENING_GREEN_BLOCKS,
   },
   {
     id: "campaign-15",
@@ -234,6 +256,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
       { id: "sb-2", name: "High Keep", r1: 0, c1: 2, r2: 9, c2: 3 },
       { id: "sb-3", name: "Right Flank", r1: 2, c1: 4, r2: 7, c2: 5 },
     ],
+    neutralBlocks: OPENING_GREEN_BLOCKS,
   },
   {
     id: "campaign-16",
@@ -267,6 +290,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
       { id: "sb-2", name: "Court B", r1: 0, c1: 2, r2: 9, c2: 3 },
       { id: "sb-3", name: "Court C", r1: 1, c1: 4, r2: 8, c2: 5 },
     ],
+    neutralBlocks: OPENING_GREEN_BLOCKS,
   },
 
   // ── Stages 18–20: Four Independent Sub-Boards (Different Sizes) ──
@@ -283,6 +307,10 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
       { id: "sb-2", name: "North-East", r1: 0, c1: 3, r2: 3, c2: 5 },
       { id: "sb-3", name: "South-West", r1: 6, c1: 0, r2: 9, c2: 2 },
       { id: "sb-4", name: "South-East", r1: 5, c1: 3, r2: 9, c2: 5 },
+    ],
+    neutralBlocks: [
+      { r1: 2, c1: 1, blockType: "movable_green" },
+      { r1: 7, c1: 4, blockType: "movable_green" },
     ],
   },
   {
@@ -323,6 +351,8 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
       { r1: 2, c1: 4 },
       { r1: 7, c1: 1 },
       { r1: 7, c1: 4 },
+      { r1: 2, c1: 0, blockType: "movable_green" },
+      { r1: 7, c1: 5, blockType: "movable_green" },
     ],
   },
 ];
