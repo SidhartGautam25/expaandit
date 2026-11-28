@@ -197,7 +197,6 @@ export default function GameScreen() {
     handleExtrude,
     handleMoveBlock,
     legalMoves,
-    isForcedOpponentPlay,
     handleTileLongPress,
     resetGame,
     handleUndo,
@@ -622,11 +621,6 @@ export default function GameScreen() {
               density={layoutDensity}
             />
           </View>
-          {/*isForcedOpponentPlay && (
-            <View style={styles.forcedPlayBanner} accessibilityLiveRegion="polite">
-              <Text style={styles.forcedPlayText}>No own moves! Forced to play for Opponent</Text>
-            </View>
-          )*/}
           {/*!isInteractionDisabled && legalMoves.some((move) => move.type === "spawn_green") && (
             <Text style={styles.greenPlacementHint}>Hold an empty neutral tile to place a green block.</Text>
           )*/}
@@ -732,23 +726,6 @@ const styles = StyleSheet.create({
     paddingTop: 2,
     paddingBottom: 0,
     paddingHorizontal: 10,
-  },
-  forcedPlayBanner: {
-    alignSelf: "center",
-    marginTop: 4,
-    marginHorizontal: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    backgroundColor: EXTRUSION_THEME.player2.pillBg,
-    borderColor: EXTRUSION_THEME.player2.cellBorder,
-    borderWidth: 1,
-    borderRadius: 8,
-  },
-  forcedPlayText: {
-    color: EXTRUSION_THEME.player2.text,
-    fontSize: 12,
-    fontWeight: "800",
-    textAlign: "center",
   },
   greenPlacementHint: {
     color: EXTRUSION_THEME.greenBlock.icon,

@@ -31,8 +31,9 @@ export {
   executeExtrusion,
   executeExtrusionAction,
   executeMoveBlock,
-  getExtrusionMoveOptions,
-  getExtrusionTurn,
+  getLegalExtrusionActions,
+  getActionOwner,
+  getExpansionPlan,
   getValidExtrudeDirections,
   hasPlayerAnyLegalMove,
   hasPlayerOwnLegalMove,
@@ -40,5 +41,5 @@ export {
   isBoardCompletelyFull,
   computeExtrusionScores,
 } from "./extrusion/extrusionEngine";
-export type { ExtrudeDirection, TerritoryZone, ExtrusionAction, ExtrusionMove, ExtrusionPlayMode, RectBounds } from "./extrusion/extrusionEngine";
+export type { ExtrudeDirection, TerritoryZone, ExtrusionAction, ExtrusionMove, LegalExtrusionAction, RectBounds } from "./extrusion/extrusionEngine";
 export { getBotExtrusionMove } from "./ai/extrusionAi";

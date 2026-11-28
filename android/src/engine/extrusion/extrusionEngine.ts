@@ -7,7 +7,6 @@ import { EXTRUSION_THEME, PLAYER_1_PRIMARY, PLAYER_2_PRIMARY } from "../../const
 export const EXTRUSION_DIRECTIONS = ["up", "down", "left", "right"] as const;
 export type ExtrudeDirection = (typeof EXTRUSION_DIRECTIONS)[number];
 export type TerritoryZone = "player1" | "player2" | "neutral";
-export type ExtrusionPlayMode = "own" | "forced-extrude" | "forced-spawn";
 
 export type ExtrusionAction =
   | { type: "spawn"; row: number; col: number }
@@ -23,6 +22,17 @@ export interface RectBounds {
   r2: number;
   c2: number;
 }
+
+export interface ExpansionPlan {
+  bounds: RectBounds;
+  addedCells: Coord[];
+  gulped: GameBox[];
+}
+
+export type LegalExtrusionAction =
+  | (Extract<ExtrusionAction, { type: "spawn" }> & { territoryOwner: Player | null })
+  | (Extract<ExtrusionAction, { type: "extrude" }> & { expansion: ExpansionPlan })
+  | Extract<ExtrusionAction, { type: "spawn_green" | "slide" }>;
 
 /**
  * Returns sub-boards for a board. If no sub-boards are configured (e.g. Levels 1–10),
@@ -240,23 +250,20 @@ export function computeUnlockedWhiteRows(
   return result.unlockedWhiteRows;
 }
 
-/** Check a spawn for the actor or for the opponent during forced play. */
+function getTerritoryOwner(zone: TerritoryZone): Player | null {
+  return zone === "player1" ? 1 : zone === "player2" ? 2 : null;
+}
+
 export function canSpawnAt(
   board: GameBoard,
   row: number,
   col: number,
-  player: Player,
+  _player?: Player,
   unlockedWhiteRows = board.unlockedWhiteRows,
-  unlockedWhiteCells = board.unlockedWhiteCells,
-  mode: ExtrusionPlayMode = "own"
+  unlockedWhiteCells = board.unlockedWhiteCells
 ): boolean {
-  if (mode === "forced-extrude" || board.cellMap[row]?.[col] !== null) {
-    return false;
-  }
-
-  const owner = mode === "forced-spawn" ? opponentOf(player) : player;
-  const zone = getCellTerritoryZone(board, row, col, unlockedWhiteCells, unlockedWhiteRows);
-  return zone === "neutral" || zone === (owner === 1 ? "player1" : "player2");
+  return board.cellMap[row]?.[col] === null &&
+    getCellTerritoryZone(board, row, col, unlockedWhiteCells, unlockedWhiteRows) !== "void";
 }
 
 export function getBlockRect(box: GameBox): RectBounds {
@@ -302,46 +309,78 @@ export function getTargetStrip(box: GameBox, direction: ExtrudeDirection): Coord
   return cellsInRect(getStripBounds(getBlockRect(box), direction));
 }
 
-function isOpenInSubBoard(
-  board: GameBoard,
-  bounds: RectBounds,
-  subBoard: SubBoardConfig | null
-): boolean {
-  if (
-    !subBoard ||
-    bounds.r1 < subBoard.r1 || bounds.r2 > subBoard.r2 ||
-    bounds.c1 < subBoard.c1 || bounds.c2 > subBoard.c2
-  ) {
-    return false;
-  }
+function unionBounds(a: RectBounds, b: RectBounds): RectBounds {
+  return {
+    r1: Math.min(a.r1, b.r1),
+    c1: Math.min(a.c1, b.c1),
+    r2: Math.max(a.r2, b.r2),
+    c2: Math.max(a.c2, b.c2),
+  };
+}
 
-  for (let row = bounds.r1; row <= bounds.r2; row++) {
-    for (let col = bounds.c1; col <= bounds.c2; col++) {
-      if (board.cellMap[row]?.[col] !== null) return false;
+function fitsGrowthLimit(bounds: RectBounds, subBoard: SubBoardConfig): boolean {
+  return bounds.r1 >= subBoard.r1 && bounds.r2 <= subBoard.r2 &&
+    bounds.c1 >= subBoard.c1 && bounds.c2 <= subBoard.c2 &&
+    bounds.r2 - bounds.r1 < subBoard.r2 - subBoard.r1 &&
+    bounds.c2 - bounds.c1 < subBoard.c2 - subBoard.c1;
+}
+
+function planExpansion(
+  board: GameBoard,
+  box: GameBox,
+  direction: ExtrudeDirection,
+  original: RectBounds,
+  subBoard: SubBoardConfig
+): ExpansionPlan | null {
+  const strip = getStripBounds(original, direction);
+  let bounds = unionBounds(original, strip);
+  if (!fitsGrowthLimit(bounds, subBoard)) return null;
+
+  const addedCells: Coord[] = [];
+  const gulped: GameBox[] = [];
+  for (let row = strip.r1; row <= strip.r2; row++) {
+    for (let col = strip.c1; col <= strip.c2; col++) {
+      const id = board.cellMap[row]?.[col];
+      if (id === null) {
+        addedCells.push({ row, col });
+        continue;
+      }
+      if (id === undefined || id === box.id) return null;
+      if (gulped.some((target) => target.id === id)) continue;
+
+      const target = board.boxes[id];
+      if (!target || (box.owner === null && target.owner !== null)) return null;
+      bounds = unionBounds(bounds, getBlockRect(target));
+      if (!fitsGrowthLimit(bounds, subBoard)) return null;
+
+      gulped.push(target);
+      addedCells.push(...target.cells);
     }
   }
-  return true;
+
+  // The original block, the new edge and the whole gulped blocks must fill the rectangle.
+  const area = (bounds.r2 - bounds.r1 + 1) * (bounds.c2 - bounds.c1 + 1);
+  if (box.cells.length + addedCells.length !== area) return null;
+  return { bounds, addedCells, gulped };
+}
+
+export function getExpansionPlan(
+  board: GameBoard,
+  box: GameBox,
+  direction: ExtrudeDirection
+): ExpansionPlan | null {
+  if (box.blockType === "movable_green" || box.cells.length === 0) return null;
+  const subBoard = findSubBoardForBox(board, box);
+  return subBoard ? planExpansion(board, box, direction, getBlockRect(box), subBoard) : null;
 }
 
 export function canExpandBlock(
   board: GameBoard,
   box: GameBox,
   direction: ExtrudeDirection,
-  player?: Player,
-  mode: ExtrusionPlayMode = "own"
+  _player?: Player
 ): boolean {
-  if (box.blockType === "movable_green" || box.cells.length === 0) return false;
-  if (player !== undefined) {
-    if (mode === "forced-spawn") return false;
-    if (mode === "forced-extrude" && box.owner !== opponentOf(player)) return false;
-    if (mode === "own" && box.owner !== null && box.owner !== player) return false;
-  }
-
-  return isOpenInSubBoard(
-    board,
-    getStripBounds(getBlockRect(box), direction),
-    findSubBoardForBox(board, box)
-  );
+  return getExpansionPlan(board, box, direction) !== null;
 }
 
 export function getValidExtrudeDirections(
@@ -349,10 +388,11 @@ export function getValidExtrudeDirections(
   box: GameBox
 ): ExtrudeDirection[] {
   if (box.blockType === "movable_green" || box.cells.length === 0) return [];
-  const rect = getBlockRect(box);
   const subBoard = findSubBoardForBox(board, box);
+  if (!subBoard) return [];
+  const rect = getBlockRect(box);
   return EXTRUSION_DIRECTIONS.filter((direction) =>
-    isOpenInSubBoard(board, getStripBounds(rect, direction), subBoard)
+    planExpansion(board, box, direction, rect, subBoard) !== null
   );
 }
 
@@ -380,31 +420,13 @@ export function canMoveBlock(board: GameBoard, box: GameBox, direction: ExtrudeD
     to.col >= subBoard.c1 && to.col <= subBoard.c2;
 }
 
-function opponentOf(player: Player): Player {
-  return player === 1 ? 2 : 1;
-}
-
-interface PlayerMoveOptions {
-  spawns: ExtrusionAction[];
-  expansions: ExtrusionAction[];
-}
-
-export interface ExtrusionMoveOptions {
-  players: Record<Player, PlayerMoveOptions>;
-  neutral: ExtrusionAction[];
-}
-
-/** Enumerate both players' options and the shared obstacle actions once per position. */
-export function getExtrusionMoveOptions(
+/** Each player has access to this same move list on their turn. */
+export function getLegalExtrusionActions(
   board: GameBoard,
   unlockedWhiteRows = board.unlockedWhiteRows,
   unlockedWhiteCells = board.unlockedWhiteCells
-): ExtrusionMoveOptions {
-  const players: ExtrusionMoveOptions["players"] = {
-    1: { spawns: [], expansions: [] },
-    2: { spawns: [], expansions: [] },
-  };
-  const neutral: ExtrusionAction[] = [];
+): LegalExtrusionAction[] {
+  const moves: LegalExtrusionAction[] = [];
   const subBoards = getSubBoards(board);
   const whiteRows = subBoards.length === 1 ? new Set(unlockedWhiteRows) : undefined;
   const whiteCells = new Set(unlockedWhiteCells);
@@ -414,10 +436,8 @@ export function getExtrusionMoveOptions(
       for (let col = subBoard.c1; col <= subBoard.c2; col++) {
         if (board.cellMap[row]?.[col] !== null) continue;
         const zone = territoryInSubBoard(subBoard, row, col, whiteCells, whiteRows);
-        const spawn: ExtrusionAction = { type: "spawn", row, col };
-        if (zone !== "player2") players[1].spawns.push(spawn);
-        if (zone !== "player1") players[2].spawns.push(spawn);
-        if (zone === "neutral") neutral.push({ type: "spawn_green", row, col });
+        moves.push({ type: "spawn", row, col, territoryOwner: getTerritoryOwner(zone) });
+        if (zone === "neutral") moves.push({ type: "spawn_green", row, col });
       }
     }
   }
@@ -426,46 +446,36 @@ export function getExtrusionMoveOptions(
     if (box.blockType === "movable_green") {
       for (const direction of EXTRUSION_DIRECTIONS) {
         if (canMoveBlock(board, box, direction)) {
-          neutral.push({ type: "slide", boxId: box.id, direction });
+          moves.push({ type: "slide", boxId: box.id, direction });
         }
       }
       continue;
     }
-    const moves = box.owner === null ? neutral : players[box.owner].expansions;
-    for (const direction of getValidExtrudeDirections(board, box)) {
-      moves.push({ type: "extrude", boxId: box.id, direction });
+
+    const subBoard = findSubBoardForBox(board, box);
+    if (!subBoard) continue;
+    const rect = getBlockRect(box);
+    for (const direction of EXTRUSION_DIRECTIONS) {
+      const expansion = planExpansion(board, box, direction, rect, subBoard);
+      if (expansion) moves.push({ type: "extrude", boxId: box.id, direction, expansion });
     }
   }
 
-  return { players, neutral };
+  return moves;
 }
 
-function hasOwnMoves(options: PlayerMoveOptions): boolean {
-  return options.spawns.length > 0 || options.expansions.length > 0;
-}
-
-export function getExtrusionTurn(
-  options: ExtrusionMoveOptions,
-  player: Player,
-  forcedOpponentPlay = false
-): { mode: ExtrusionPlayMode; moves: ExtrusionAction[] } {
-  const own = options.players[player];
-  if (forcedOpponentPlay || !hasOwnMoves(own)) {
-    const other = options.players[opponentOf(player)];
-    if (other.expansions.length > 0) {
-      return { mode: "forced-extrude", moves: other.expansions };
-    }
-    if (other.spawns.length > 0) {
-      return { mode: "forced-spawn", moves: other.spawns };
-    }
-  }
-
-  // Shared obstacle moves are the fallback when neither player can score.
-  return { mode: "own", moves: [...own.spawns, ...own.expansions, ...options.neutral] };
+export function getActionOwner(
+  board: GameBoard,
+  action: LegalExtrusionAction,
+  actor: Player
+): Player | null {
+  if (action.type === "spawn") return action.territoryOwner ?? actor;
+  if (action.type === "extrude") return board.boxes[action.boxId]?.owner ?? null;
+  return null;
 }
 
 export function hasPlayerOwnLegalMove(board: GameBoard, player: Player): boolean {
-  return hasOwnMoves(getExtrusionMoveOptions(board).players[player]);
+  return getLegalExtrusionActions(board).some((move) => getActionOwner(board, move, player) === player);
 }
 
 export function hasAnyPlayableMoveOnBoard(
@@ -473,12 +483,9 @@ export function hasAnyPlayableMoveOnBoard(
   unlockedWhiteRows = board.unlockedWhiteRows,
   unlockedWhiteCells = board.unlockedWhiteCells
 ): boolean {
-  if (isBoardCompletelyFull(board)) return false;
-  const options = getExtrusionMoveOptions(board, unlockedWhiteRows, unlockedWhiteCells);
-  return hasOwnMoves(options.players[1]) || hasOwnMoves(options.players[2]) || options.neutral.length > 0;
+  return getLegalExtrusionActions(board, unlockedWhiteRows, unlockedWhiteCells).length > 0;
 }
 
-/** Forced play and shared obstacles give either actor an action whenever one exists. */
 export function hasPlayerAnyLegalMove(
   board: GameBoard,
   _player: Player,
@@ -492,7 +499,8 @@ function updateBox(
   board: GameBoard,
   box: GameBox,
   occupied: Coord[],
-  vacated?: Coord
+  vacated?: Coord,
+  gulped: GameBox[] = []
 ): GameBoard {
   const cellMap = [...board.cellMap];
   const setCell = ({ row, col }: Coord, id: string | null) => {
@@ -501,7 +509,9 @@ function updateBox(
   };
   if (vacated) setCell(vacated, null);
   for (const cell of occupied) setCell(cell, box.id);
-  return { ...board, cellMap, boxes: { ...board.boxes, [box.id]: box } };
+  const boxes = { ...board.boxes, [box.id]: box };
+  for (const target of gulped) delete boxes[target.id];
+  return { ...board, cellMap, boxes };
 }
 
 function placeSingleBlock(board: GameBoard, row: number, col: number, owner: Player | null) {
@@ -536,15 +546,13 @@ export function executeSpawn(
   col: number,
   player: Player,
   unlockedWhiteRows = board.unlockedWhiteRows ?? [],
-  unlockedWhiteCells = board.unlockedWhiteCells,
-  mode: ExtrusionPlayMode = "own"
+  unlockedWhiteCells = board.unlockedWhiteCells
 ) {
-  if (!canSpawnAt(board, row, col, player, unlockedWhiteRows, unlockedWhiteCells, mode)) {
-    return null;
-  }
-  const owner = mode === "forced-spawn" ? opponentOf(player) : player;
-  const result = placeSingleBlock(board, row, col, owner);
-  // A legal spawn only occupies territory that is already available to its owner.
+  if (board.cellMap[row]?.[col] !== null) return null;
+  const zone = getCellTerritoryZone(board, row, col, unlockedWhiteCells, unlockedWhiteRows);
+  if (zone === "void") return null;
+
+  const result = placeSingleBlock(board, row, col, getTerritoryOwner(zone) ?? player);
   const whiteState = { unlockedWhiteRows, unlockedWhiteCells: unlockedWhiteCells ?? [] };
   return { ...result, board: { ...result.board, ...whiteState }, ...whiteState };
 }
@@ -553,31 +561,32 @@ export function executeExtrusion(
   board: GameBoard,
   boxId: string,
   direction: ExtrudeDirection,
-  player: Player,
+  _player?: Player,
   unlockedWhiteRows = board.unlockedWhiteRows ?? [],
-  unlockedWhiteCells = board.unlockedWhiteCells ?? [],
-  mode: ExtrusionPlayMode = "own"
+  unlockedWhiteCells = board.unlockedWhiteCells ?? []
 ) {
   const original = board.boxes[boxId];
-  if (!original || !canExpandBlock(board, original, direction, player, mode)) return null;
+  if (!original) return null;
+  const plan = getExpansionPlan(board, original, direction);
+  if (!plan) return null;
 
-  const addedCells = getTargetStrip(original, direction);
+  const { bounds, addedCells, gulped } = plan;
   const cells = [...original.cells, ...addedCells];
-  const first = addedCells[0];
-  const anchor = direction === "up" || direction === "left" ? first : original.anchor;
   const size = cells.length;
-  const box = { ...original, cells, anchor, size, count: size, captureThreshold: size };
-  const nextBoard = updateBox(board, box, addedCells);
+  const box = {
+    ...original,
+    cells,
+    anchor: { row: bounds.r1, col: bounds.c1 },
+    size,
+    count: size,
+    captureThreshold: size,
+  };
+  const nextBoard = updateBox(board, box, addedCells, undefined, gulped);
   const whiteState = box.owner === null
     ? { unlockedWhiteRows, unlockedWhiteCells }
     : computeUnlockedWhiteState(nextBoard, unlockedWhiteCells, unlockedWhiteRows);
 
-  return {
-    board: { ...nextBoard, ...whiteState },
-    box,
-    addedCells,
-    ...whiteState,
-  };
+  return { board: { ...nextBoard, ...whiteState }, box, addedCells, ...whiteState };
 }
 
 export function executeMoveBlock(board: GameBoard, box: GameBox, direction: ExtrudeDirection) {
@@ -596,19 +605,18 @@ export function executeMoveBlock(board: GameBoard, box: GameBox, direction: Extr
 export function executeExtrusionAction(
   board: GameBoard,
   action: ExtrusionAction,
-  player: Player,
-  mode: ExtrusionPlayMode
+  player: Player
 ): { board: GameBoard; changedCells: Coord[] } | null {
   switch (action.type) {
     case "spawn": {
       const { row, col } = action;
-      const result = executeSpawn(board, row, col, player, undefined, undefined, mode);
+      const result = executeSpawn(board, row, col, player);
       return result ? { board: result.board, changedCells: [{ row, col }] } : null;
     }
     case "spawn_green": {
       const { row, col } = action;
       if (
-        mode !== "own" || board.cellMap[row]?.[col] !== null ||
+        board.cellMap[row]?.[col] !== null ||
         getCellTerritoryZone(board, row, col) !== "neutral"
       ) {
         return null;
@@ -617,14 +625,12 @@ export function executeExtrusionAction(
       return { board: result.board, changedCells: [{ row, col }] };
     }
     case "extrude": {
-      const result = executeExtrusion(
-        board, action.boxId, action.direction, player, undefined, undefined, mode
-      );
+      const result = executeExtrusion(board, action.boxId, action.direction);
       return result ? { board: result.board, changedCells: result.addedCells } : null;
     }
     case "slide": {
       const box = board.boxes[action.boxId];
-      return mode === "own" && box ? executeMoveBlock(board, box, action.direction) : null;
+      return box ? executeMoveBlock(board, box, action.direction) : null;
     }
   }
 }
