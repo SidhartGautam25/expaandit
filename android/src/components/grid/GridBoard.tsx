@@ -21,6 +21,7 @@ import {
   findSubBoardForCell,
   getCellTerritoryZone,
   getBlockRect,
+  isCellsRectangle,
   type ExtrudeDirection,
   type ExtrusionAction,
   type RectBounds,
@@ -84,17 +85,27 @@ const ARROWS: Record<ExtrudeDirection, { glyph: string; x: number; y: number }> 
 
 const HINT_SIZE = 24;
 const NO_BLOCK_MOVES: readonly BlockMove[] = [];
+const RECENT_BORDER_WIDTH = 2.5;
 
-interface SegmentRect {
-  minR: number;
-  maxR: number;
-  minC: number;
-  maxC: number;
+interface CurvyCellBorder {
+  key: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  borderTopWidth: number;
+  borderBottomWidth: number;
+  borderLeftWidth: number;
+  borderRightWidth: number;
+  borderTopLeftRadius: number;
+  borderTopRightRadius: number;
+  borderBottomLeftRadius: number;
+  borderBottomRightRadius: number;
 }
 
-function darkenColor(hex: string, factor = 0.45): string {
+function darkenColor(hex: string, factor = 0.72): string {
   if (!hex.startsWith("#") || (hex.length !== 7 && hex.length !== 4)) {
-    return "#333333";
+    return "#B45309";
   }
   let r = 0, g = 0, b = 0;
   if (hex.length === 7) {
@@ -119,84 +130,81 @@ function getDarkBorderColor(
 ): string {
   if (box.owner === 1) {
     if (player1ColorHex === EXTRUSION_THEME.player1.primary) {
-      return "#78140A";
+      return "#B91C1C"; // Vibrant dark crimson red (darker theme of #F5452E, never black)
     }
-    return darkenColor(player1ColorHex, 0.45);
+    return darkenColor(player1ColorHex, 0.72);
   }
   if (box.owner === 2) {
     if (player2ColorHex === EXTRUSION_THEME.player2.primary) {
-      return "#6B4700";
+      return "#B45309"; // Vibrant dark amber / warm ochre (darker theme of #F6AE01, never black)
     }
-    return darkenColor(player2ColorHex, 0.45);
+    return darkenColor(player2ColorHex, 0.72);
   }
   if (box.blockType === "movable_green") {
-    return "#065F46";
+    return "#047857"; // Vibrant dark emerald green
   }
-  return "#1E3F54";
+  return "#234E66"; // Vibrant dark slate blue
 }
 
-function getRecentSegments(cells: readonly Coord[]): SegmentRect[] {
+function getCurvyCellBorders(
+  cells: readonly Coord[],
+  blockRect: RectBounds,
+  layout: CellLayout,
+  cellStep: number,
+  borderRadius: number
+): CurvyCellBorder[] {
   if (cells.length === 0) return [];
 
-  let r1 = Infinity;
-  let c1 = Infinity;
-  let r2 = -Infinity;
-  let c2 = -Infinity;
-  const set = new Set<string>();
-  for (const c of cells) {
-    r1 = Math.min(r1, c.row);
-    c1 = Math.min(c1, c.col);
-    r2 = Math.max(r2, c.row);
-    c2 = Math.max(c2, c.col);
-    set.add(`${c.row},${c.col}`);
-  }
+  const cellSet = new Set(cells.map((c) => `${c.row},${c.col}`));
+  const inset = 2;
+  const bw = RECENT_BORDER_WIDTH;
+  const innerRadius = Math.max(4, borderRadius - 1);
 
-  const expected = (r2 - r1 + 1) * (c2 - c1 + 1);
-  if (cells.length === expected && set.size === expected) {
-    return [{ minR: r1, maxR: r2, minC: c1, maxC: c2 }];
-  }
+  const colLeft = (c: number) =>
+    c === blockRect.c1 ? inset : (c - blockRect.c1) * cellStep;
 
-  const remaining = new Set(set);
-  const segments: SegmentRect[] = [];
+  const colRight = (c: number) =>
+    c === blockRect.c2 ? layout.width - inset : (c + 1 - blockRect.c1) * cellStep;
 
-  while (remaining.size > 0) {
-    let bestR = Infinity;
-    let bestC = Infinity;
-    for (const key of remaining) {
-      const [r, c] = key.split(",").map(Number);
-      if (r < bestR || (r === bestR && c < bestC)) {
-        bestR = r;
-        bestC = c;
-      }
-    }
+  const rowTop = (r: number) =>
+    r === blockRect.r1 ? inset : (r - blockRect.r1) * cellStep;
 
-    let endC = bestC;
-    while (remaining.has(`${bestR},${endC + 1}`)) {
-      endC++;
-    }
+  const rowBottom = (r: number) =>
+    r === blockRect.r2 ? layout.height - inset : (r + 1 - blockRect.r1) * cellStep;
 
-    let endR = bestR;
-    while (true) {
-      let canExpandRow = true;
-      for (let c = bestC; c <= endC; c++) {
-        if (!remaining.has(`${endR + 1},${c}`)) {
-          canExpandRow = false;
-          break;
-        }
-      }
-      if (!canExpandRow) break;
-      endR++;
-    }
+  return cells.map((cell) => {
+    const { row: r, col: c } = cell;
+    const hasTop = cellSet.has(`${r - 1},${c}`);
+    const hasBottom = cellSet.has(`${r + 1},${c}`);
+    const hasLeft = cellSet.has(`${r},${c - 1}`);
+    const hasRight = cellSet.has(`${r},${c + 1}`);
 
-    segments.push({ minR: bestR, maxR: endR, minC: bestC, maxC: endC });
-    for (let r = bestR; r <= endR; r++) {
-      for (let c = bestC; c <= endC; c++) {
-        remaining.delete(`${r},${c}`);
-      }
-    }
-  }
+    const left = colLeft(c);
+    const right = colRight(c);
+    const top = rowTop(r);
+    const bottom = rowBottom(r);
 
-  return segments;
+    const rTL = !hasTop && !hasLeft ? innerRadius : 0;
+    const rTR = !hasTop && !hasRight ? innerRadius : 0;
+    const rBL = !hasBottom && !hasLeft ? innerRadius : 0;
+    const rBR = !hasBottom && !hasRight ? innerRadius : 0;
+
+    return {
+      key: `curvy-cell-${r}-${c}`,
+      left,
+      top,
+      width: Math.max(0, right - left),
+      height: Math.max(0, bottom - top),
+      borderTopWidth: hasTop ? 0 : bw,
+      borderBottomWidth: hasBottom ? 0 : bw,
+      borderLeftWidth: hasLeft ? 0 : bw,
+      borderRightWidth: hasRight ? 0 : bw,
+      borderTopLeftRadius: rTL,
+      borderTopRightRadius: rTR,
+      borderBottomLeftRadius: rBL,
+      borderBottomRightRadius: rBR,
+    };
+  });
 }
 
 interface ExtrudedBlockItemProps {
@@ -239,7 +247,26 @@ function ExtrudedBlockItem({
         ? player1ColorHex
         : player2ColorHex;
   const darkBorderColor = getDarkBorderColor(box, player1ColorHex, player2ColorHex);
-  const recentSegments = useMemo(() => getRecentSegments(recentCells), [recentCells]);
+  const isRect = useMemo(
+    () => isCellsRectangle(recentCells as Coord[]),
+    [recentCells]
+  );
+  const rectSegment = useMemo(() => {
+    if (!isRect || recentCells.length === 0) return null;
+    let minR = Infinity, maxR = -Infinity, minC = Infinity, maxC = -Infinity;
+    for (const c of recentCells) {
+      minR = Math.min(minR, c.row);
+      maxR = Math.max(maxR, c.row);
+      minC = Math.min(minC, c.col);
+      maxC = Math.max(maxC, c.col);
+    }
+    return { minR, maxR, minC, maxC };
+  }, [isRect, recentCells]);
+
+  const curvyBorders = useMemo(() => {
+    if (isRect || recentCells.length === 0) return [];
+    return getCurvyCellBorders(recentCells, blockRect, layout, cellStep, borderRadius);
+  }, [isRect, recentCells, blockRect, layout, cellStep, borderRadius]);
   const acted = useRef(false);
 
   const panResponder = useMemo(() => PanResponder.create({
@@ -295,21 +322,15 @@ function ExtrudedBlockItem({
       pointerEvents={wall ? "none" : "auto"}
       {...(wall ? {} : panResponder.panHandlers)}
     >
-      {recentSegments.map((seg, idx) => {
-        const segLeft = (seg.minC - blockRect.c1) * cellStep;
-        const segTop = (seg.minR - blockRect.r1) * cellStep;
-        const segWidth = (seg.maxC - seg.minC) * cellStep + cellSize;
-        const segHeight = (seg.maxR - seg.minR) * cellStep + cellSize;
-
-        const touchesTop = seg.minR === blockRect.r1;
-        const touchesBottom = seg.maxR === blockRect.r2;
-        const touchesLeft = seg.minC === blockRect.c1;
-        const touchesRight = seg.maxC === blockRect.c2;
-        const innerRadius = Math.max(2, borderRadius - 2);
+      {rectSegment && (() => {
+        const segLeft = (rectSegment.minC - blockRect.c1) * cellStep;
+        const segTop = (rectSegment.minR - blockRect.r1) * cellStep;
+        const segWidth = (rectSegment.maxC - rectSegment.minC) * cellStep + cellSize;
+        const segHeight = (rectSegment.maxR - rectSegment.minR) * cellStep + cellSize;
+        const innerRadius = Math.max(4, borderRadius - 1);
 
         return (
           <View
-            key={`recent-seg-${idx}-${seg.minR}-${seg.minC}`}
             style={[
               styles.recentSegmentInnerBorder,
               {
@@ -318,16 +339,37 @@ function ExtrudedBlockItem({
                 width: Math.max(0, segWidth - 4),
                 height: Math.max(0, segHeight - 4),
                 borderColor: darkBorderColor,
-                borderTopLeftRadius: touchesTop && touchesLeft ? innerRadius : 2,
-                borderTopRightRadius: touchesTop && touchesRight ? innerRadius : 2,
-                borderBottomLeftRadius: touchesBottom && touchesLeft ? innerRadius : 2,
-                borderBottomRightRadius: touchesBottom && touchesRight ? innerRadius : 2,
+                borderRadius: innerRadius,
               },
             ]}
             pointerEvents="none"
           />
         );
-      })}
+      })()}
+      {curvyBorders.map((cb) => (
+        <View
+          key={cb.key}
+          style={[
+            styles.recentCurvyBorder,
+            {
+              left: cb.left,
+              top: cb.top,
+              width: cb.width,
+              height: cb.height,
+              borderColor: darkBorderColor,
+              borderTopWidth: cb.borderTopWidth,
+              borderBottomWidth: cb.borderBottomWidth,
+              borderLeftWidth: cb.borderLeftWidth,
+              borderRightWidth: cb.borderRightWidth,
+              borderTopLeftRadius: cb.borderTopLeftRadius,
+              borderTopRightRadius: cb.borderTopRightRadius,
+              borderBottomLeftRadius: cb.borderBottomLeftRadius,
+              borderBottomRightRadius: cb.borderBottomRightRadius,
+            },
+          ]}
+          pointerEvents="none"
+        />
+      ))}
       {isFrozen && (
         <View
           style={[
@@ -577,7 +619,11 @@ const styles = StyleSheet.create({
   },
   recentSegmentInnerBorder: {
     position: "absolute",
-    borderWidth: 1.5,
+    borderWidth: RECENT_BORDER_WIDTH,
+    backgroundColor: "transparent",
+  },
+  recentCurvyBorder: {
+    position: "absolute",
     backgroundColor: "transparent",
   },
   frozenInnerBorder: {
