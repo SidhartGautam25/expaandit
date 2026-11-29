@@ -21,8 +21,10 @@ import {
   findSubBoardForCell,
   getCellTerritoryZone,
   getBlockRect,
+  isCellsRectangle,
   type ExtrudeDirection,
   type ExtrusionAction,
+  type RectBounds,
 } from "../../engine/extrusion/extrusionEngine";
 import { EXTRUSION_THEME } from "../../constants/theme/extrusionTheme";
 import type { SubBoardConfig } from "../../types/campaignBlueprint";
@@ -60,6 +62,7 @@ interface GridBoardProps {
   onTileLongPress?: (row: number, col: number) => void;
   disabled: boolean;
   lastBotMoves: Coord[];
+  recentMoves?: Coord[];
   activePlayer: Player;
   turn: TurnState;
   targetingMode?: boolean;
@@ -82,6 +85,127 @@ const ARROWS: Record<ExtrudeDirection, { glyph: string; x: number; y: number }> 
 
 const HINT_SIZE = 24;
 const NO_BLOCK_MOVES: readonly BlockMove[] = [];
+const RECENT_BORDER_WIDTH = 2.5;
+
+interface CurvyCellBorder {
+  key: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  borderTopWidth: number;
+  borderBottomWidth: number;
+  borderLeftWidth: number;
+  borderRightWidth: number;
+  borderTopLeftRadius: number;
+  borderTopRightRadius: number;
+  borderBottomLeftRadius: number;
+  borderBottomRightRadius: number;
+}
+
+function darkenColor(hex: string, factor = 0.72): string {
+  if (!hex.startsWith("#") || (hex.length !== 7 && hex.length !== 4)) {
+    return "#B45309";
+  }
+  let r = 0, g = 0, b = 0;
+  if (hex.length === 7) {
+    r = parseInt(hex.slice(1, 3), 16);
+    g = parseInt(hex.slice(3, 5), 16);
+    b = parseInt(hex.slice(5, 7), 16);
+  } else {
+    r = parseInt(hex[1] + hex[1], 16);
+    g = parseInt(hex[2] + hex[2], 16);
+    b = parseInt(hex[3] + hex[3], 16);
+  }
+  r = Math.round(Math.max(0, r * factor));
+  g = Math.round(Math.max(0, g * factor));
+  b = Math.round(Math.max(0, b * factor));
+  return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`.toUpperCase();
+}
+
+function getDarkBorderColor(
+  box: GameBox,
+  player1ColorHex: string,
+  player2ColorHex: string
+): string {
+  if (box.owner === 1) {
+    if (player1ColorHex === EXTRUSION_THEME.player1.primary) {
+      return "#B91C1C"; // Vibrant dark crimson red (darker theme of #F5452E, never black)
+    }
+    return darkenColor(player1ColorHex, 0.72);
+  }
+  if (box.owner === 2) {
+    if (player2ColorHex === EXTRUSION_THEME.player2.primary) {
+      return "#B45309"; // Vibrant dark amber / warm ochre (darker theme of #F6AE01, never black)
+    }
+    return darkenColor(player2ColorHex, 0.72);
+  }
+  if (box.blockType === "movable_green") {
+    return "#047857"; // Vibrant dark emerald green
+  }
+  return "#234E66"; // Vibrant dark slate blue
+}
+
+function getCurvyCellBorders(
+  cells: readonly Coord[],
+  blockRect: RectBounds,
+  layout: CellLayout,
+  cellStep: number,
+  borderRadius: number
+): CurvyCellBorder[] {
+  if (cells.length === 0) return [];
+
+  const cellSet = new Set(cells.map((c) => `${c.row},${c.col}`));
+  const inset = 2;
+  const bw = RECENT_BORDER_WIDTH;
+  const innerRadius = Math.max(4, borderRadius - 1);
+
+  const colLeft = (c: number) =>
+    c === blockRect.c1 ? inset : (c - blockRect.c1) * cellStep;
+
+  const colRight = (c: number) =>
+    c === blockRect.c2 ? layout.width - inset : (c + 1 - blockRect.c1) * cellStep;
+
+  const rowTop = (r: number) =>
+    r === blockRect.r1 ? inset : (r - blockRect.r1) * cellStep;
+
+  const rowBottom = (r: number) =>
+    r === blockRect.r2 ? layout.height - inset : (r + 1 - blockRect.r1) * cellStep;
+
+  return cells.map((cell) => {
+    const { row: r, col: c } = cell;
+    const hasTop = cellSet.has(`${r - 1},${c}`);
+    const hasBottom = cellSet.has(`${r + 1},${c}`);
+    const hasLeft = cellSet.has(`${r},${c - 1}`);
+    const hasRight = cellSet.has(`${r},${c + 1}`);
+
+    const left = colLeft(c);
+    const right = colRight(c);
+    const top = rowTop(r);
+    const bottom = rowBottom(r);
+
+    const rTL = !hasTop && !hasLeft ? innerRadius : 0;
+    const rTR = !hasTop && !hasRight ? innerRadius : 0;
+    const rBL = !hasBottom && !hasLeft ? innerRadius : 0;
+    const rBR = !hasBottom && !hasRight ? innerRadius : 0;
+
+    return {
+      key: `curvy-cell-${r}-${c}`,
+      left,
+      top,
+      width: Math.max(0, right - left),
+      height: Math.max(0, bottom - top),
+      borderTopWidth: hasTop ? 0 : bw,
+      borderBottomWidth: hasBottom ? 0 : bw,
+      borderLeftWidth: hasLeft ? 0 : bw,
+      borderRightWidth: hasRight ? 0 : bw,
+      borderTopLeftRadius: rTL,
+      borderTopRightRadius: rTR,
+      borderBottomLeftRadius: rBL,
+      borderBottomRightRadius: rBR,
+    };
+  });
+}
 
 interface ExtrudedBlockItemProps {
   box: GameBox;
@@ -94,11 +218,16 @@ interface ExtrudedBlockItemProps {
   isSelected: boolean;
   onSelect: (boxId: string) => void;
   onAction: (move: BlockMove) => void;
+  recentCells: readonly Coord[];
+  cellSize: number;
+  cellStep: number;
+  blockRect: RectBounds;
 }
 
 function ExtrudedBlockItem({
   box, layout, borderRadius, moves, disabled,
   player1ColorHex, player2ColorHex, isSelected, onSelect, onAction,
+  recentCells, cellSize, cellStep, blockRect,
 }: ExtrudedBlockItemProps) {
   const wall = box.blockType === "wall";
   const green = box.blockType === "movable_green";
@@ -117,6 +246,27 @@ function ExtrudedBlockItem({
       : box.owner === 1
         ? player1ColorHex
         : player2ColorHex;
+  const darkBorderColor = getDarkBorderColor(box, player1ColorHex, player2ColorHex);
+  const isRect = useMemo(
+    () => isCellsRectangle(recentCells as Coord[]),
+    [recentCells]
+  );
+  const rectSegment = useMemo(() => {
+    if (!isRect || recentCells.length === 0) return null;
+    let minR = Infinity, maxR = -Infinity, minC = Infinity, maxC = -Infinity;
+    for (const c of recentCells) {
+      minR = Math.min(minR, c.row);
+      maxR = Math.max(maxR, c.row);
+      minC = Math.min(minC, c.col);
+      maxC = Math.max(maxC, c.col);
+    }
+    return { minR, maxR, minC, maxC };
+  }, [isRect, recentCells]);
+
+  const curvyBorders = useMemo(() => {
+    if (isRect || recentCells.length === 0) return [];
+    return getCurvyCellBorders(recentCells, blockRect, layout, cellStep, borderRadius);
+  }, [isRect, recentCells, blockRect, layout, cellStep, borderRadius]);
   const acted = useRef(false);
 
   const panResponder = useMemo(() => PanResponder.create({
@@ -166,12 +316,60 @@ function ExtrudedBlockItem({
           borderRadius: wall ? 0 : borderRadius,
           backgroundColor,
           borderColor: isSelected ? EXTRUSION_THEME.board.frameBg : blockTheme.border,
-          borderWidth: isSelected ? 2 : wall ? 0 : neutral ? 1 : 0,
+          borderWidth: isSelected ? 2 : 0,
         },
       ]}
       pointerEvents={wall ? "none" : "auto"}
       {...(wall ? {} : panResponder.panHandlers)}
     >
+      {rectSegment && (() => {
+        const segLeft = (rectSegment.minC - blockRect.c1) * cellStep;
+        const segTop = (rectSegment.minR - blockRect.r1) * cellStep;
+        const segWidth = (rectSegment.maxC - rectSegment.minC) * cellStep + cellSize;
+        const segHeight = (rectSegment.maxR - rectSegment.minR) * cellStep + cellSize;
+        const innerRadius = Math.max(4, borderRadius - 1);
+
+        return (
+          <View
+            style={[
+              styles.recentSegmentInnerBorder,
+              {
+                left: segLeft + 2,
+                top: segTop + 2,
+                width: Math.max(0, segWidth - 4),
+                height: Math.max(0, segHeight - 4),
+                borderColor: darkBorderColor,
+                borderRadius: innerRadius,
+              },
+            ]}
+            pointerEvents="none"
+          />
+        );
+      })()}
+      {curvyBorders.map((cb) => (
+        <View
+          key={cb.key}
+          style={[
+            styles.recentCurvyBorder,
+            {
+              left: cb.left,
+              top: cb.top,
+              width: cb.width,
+              height: cb.height,
+              borderColor: darkBorderColor,
+              borderTopWidth: cb.borderTopWidth,
+              borderBottomWidth: cb.borderBottomWidth,
+              borderLeftWidth: cb.borderLeftWidth,
+              borderRightWidth: cb.borderRightWidth,
+              borderTopLeftRadius: cb.borderTopLeftRadius,
+              borderTopRightRadius: cb.borderTopRightRadius,
+              borderBottomLeftRadius: cb.borderBottomLeftRadius,
+              borderBottomRightRadius: cb.borderBottomRightRadius,
+            },
+          ]}
+          pointerEvents="none"
+        />
+      ))}
       {isFrozen && (
         <View
           style={[
@@ -202,9 +400,20 @@ export function GridBoard({
   player2ColorHex = EXTRUSION_THEME.player2.primary,
   availableHeight,
   layoutDensity = "normal",
+  lastBotMoves = [],
+  recentMoves,
 }: GridBoardProps) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [selection, setSelection] = useState<{ id: string; player: Player } | null>(null);
+
+  const activeRecentMoves = useMemo(
+    () => recentMoves ?? lastBotMoves ?? [],
+    [recentMoves, lastBotMoves]
+  );
+  const recentSet = useMemo(
+    () => new Set(activeRecentMoves.map((c) => `${c.row},${c.col}`)),
+    [activeRecentMoves]
+  );
 
   const isTight = layoutDensity === "tight";
   const borderPadding = isTight ? 4 : 5;
@@ -336,23 +545,31 @@ export function GridBoard({
           })
         )}
 
-        {Object.values(board.boxes).map((box) => (
-          <ExtrudedBlockItem
-            key={box.id}
-            box={box}
-            layout={getBoxLayout(box)}
-            borderRadius={tileRadius}
-            moves={blockMoves.get(box.id) ?? NO_BLOCK_MOVES}
-            disabled={disabled}
-            player1ColorHex={player1ColorHex}
-            player2ColorHex={player2ColorHex}
-            isSelected={selectedBox?.id === box.id && selectedMoves.length > 0}
-            onSelect={(id) => setSelection((previous) =>
-              previous?.id === id && previous.player === activePlayer ? null : { id, player: activePlayer }
-            )}
-            onAction={onBlockAction}
-          />
-        ))}
+        {Object.values(board.boxes).map((box) => {
+          const rect = getBlockRect(box);
+          const boxRecentCells = box.cells.filter((c) => recentSet.has(`${c.row},${c.col}`));
+          return (
+            <ExtrudedBlockItem
+              key={box.id}
+              box={box}
+              layout={getBoxLayout(box)}
+              borderRadius={tileRadius}
+              moves={blockMoves.get(box.id) ?? NO_BLOCK_MOVES}
+              disabled={disabled}
+              player1ColorHex={player1ColorHex}
+              player2ColorHex={player2ColorHex}
+              isSelected={selectedBox?.id === box.id && selectedMoves.length > 0}
+              onSelect={(id) => setSelection((previous) =>
+                previous?.id === id && previous.player === activePlayer ? null : { id, player: activePlayer }
+              )}
+              onAction={onBlockAction}
+              recentCells={boxRecentCells}
+              cellSize={metrics.cellSize}
+              cellStep={cellStep}
+              blockRect={rect}
+            />
+          );
+        })}
 
         {selectedLayout && selectedMoves.map((move) => {
           const { glyph, x, y } = ARROWS[move.direction];
@@ -398,6 +615,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     zIndex: 1,
+    overflow: "hidden",
+  },
+  recentSegmentInnerBorder: {
+    position: "absolute",
+    borderWidth: RECENT_BORDER_WIDTH,
+    backgroundColor: "transparent",
+  },
+  recentCurvyBorder: {
+    position: "absolute",
+    backgroundColor: "transparent",
   },
   frozenInnerBorder: {
     position: "absolute",
