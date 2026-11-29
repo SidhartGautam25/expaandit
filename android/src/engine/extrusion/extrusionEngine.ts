@@ -374,7 +374,7 @@ function planExpansion(
   original: RectBounds,
   subBoard: SubBoardConfig
 ): ExpansionPlan | null {
-  if (box.blockType === "wall" || box.blockType === "movable_green") return null;
+  if (box.blockType === "wall" || box.blockType === "movable_green" || box.frozenBy !== null) return null;
 
   const strip = getStripBounds(original, direction);
   const bounds = unionBounds(original, strip);
@@ -454,7 +454,7 @@ export function getExpansionPlan(
   box: GameBox,
   direction: ExtrudeDirection
 ): ExpansionPlan | null {
-  if (box.blockType === "movable_green" || box.blockType === "wall" || box.cells.length === 0) return null;
+  if (box.blockType === "movable_green" || box.blockType === "wall" || box.cells.length === 0 || box.frozenBy !== null) return null;
   const subBoard = findSubBoardForBox(board, box);
   return subBoard ? planExpansion(board, box, direction, getBlockRect(box), subBoard) : null;
 }
@@ -465,6 +465,7 @@ export function canExpandBlock(
   direction: ExtrudeDirection,
   _player?: Player
 ): boolean {
+  if (box.frozenBy !== null) return false;
   return getExpansionPlan(board, box, direction) !== null;
 }
 
@@ -472,7 +473,7 @@ export function getValidExtrudeDirections(
   board: GameBoard,
   box: GameBox
 ): ExtrudeDirection[] {
-  if (box.blockType === "movable_green" || box.blockType === "wall" || box.cells.length === 0) return [];
+  if (box.blockType === "movable_green" || box.blockType === "wall" || box.cells.length === 0 || box.frozenBy !== null) return [];
   const subBoard = findSubBoardForBox(board, box);
   if (!subBoard) return [];
   const rect = getBlockRect(box);
@@ -498,6 +499,7 @@ export function getSlideTarget(box: GameBox, direction: ExtrudeDirection): Coord
 }
 
 export function canMoveBlock(board: GameBoard, box: GameBox, direction: ExtrudeDirection): boolean {
+  if (box.frozenBy !== null) return false;
   const to = getSlideTarget(box, direction);
   if (!to || board.cellMap[to.row]?.[to.col] !== null) return false;
   const subBoard = findSubBoardForBox(board, box);
@@ -528,7 +530,7 @@ export function getLegalExtrusionActions(
   }
 
   for (const box of Object.values(board.boxes)) {
-    if (box.blockType === "wall") continue;
+    if (box.blockType === "wall" || box.frozenBy !== null) continue;
     if (box.blockType === "movable_green") {
       for (const direction of EXTRUSION_DIRECTIONS) {
         if (canMoveBlock(board, box, direction)) {
@@ -582,6 +584,25 @@ export function hasPlayerAnyLegalMove(
   return hasAnyPlayableMoveOnBoard(board, unlockedWhiteRows, unlockedWhiteCells);
 }
 
+export function unfreezePlayerBlocks(board: GameBoard, finishedPlayer: Player): GameBoard {
+  let hasFrozen = false;
+  for (const box of Object.values(board.boxes)) {
+    if (box.owner === finishedPlayer && box.frozenBy !== null) {
+      hasFrozen = true;
+      break;
+    }
+  }
+  if (!hasFrozen) return board;
+
+  const nextBoxes = { ...board.boxes };
+  for (const box of Object.values(board.boxes)) {
+    if (box.owner === finishedPlayer && box.frozenBy !== null) {
+      nextBoxes[box.id] = { ...box, frozenBy: null };
+    }
+  }
+  return { ...board, boxes: nextBoxes };
+}
+
 function updateBox(
   board: GameBoard,
   box: GameBox,
@@ -600,6 +621,7 @@ function updateBox(
   const boxes = { ...board.boxes, [box.id]: box };
   for (const target of gulped) delete boxes[target.id];
   for (const item of shrunk) {
+    const isOpponentImpacted = box.owner !== null && item.box.owner !== null && item.box.owner !== box.owner;
     boxes[item.box.id] = {
       ...item.box,
       cells: item.remainingCells,
@@ -607,6 +629,7 @@ function updateBox(
       size: item.remainingCells.length,
       count: item.remainingCells.length,
       captureThreshold: item.remainingCells.length,
+      frozenBy: isOpponentImpacted ? box.owner : item.box.frozenBy,
     };
   }
   return { ...board, cellMap, boxes };

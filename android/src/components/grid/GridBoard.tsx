@@ -103,7 +103,8 @@ function ExtrudedBlockItem({
   const wall = box.blockType === "wall";
   const green = box.blockType === "movable_green";
   const neutral = box.owner === null;
-  const canInteract = !disabled && moves.length > 0 && !wall;
+  const isFrozen = box.frozenBy !== null;
+  const canInteract = !disabled && moves.length > 0 && !wall && !isFrozen;
   const blockTheme = wall
     ? EXTRUSION_THEME.wallBlock
     : green
@@ -152,7 +153,9 @@ function ExtrudedBlockItem({
             ? "Green sliding block"
             : neutral
               ? "Blue block"
-              : "Player " + box.owner + " block"
+              : isFrozen
+                ? "Player " + box.owner + " block (impacted and frozen)"
+                : "Player " + box.owner + " block"
       }
       accessibilityActions={canInteract ? [{ name: "activate", label: "Select block" }] : undefined}
       onAccessibilityAction={canInteract ? () => onSelect(box.id) : undefined}
@@ -169,6 +172,17 @@ function ExtrudedBlockItem({
       pointerEvents={wall ? "none" : "auto"}
       {...(wall ? {} : panResponder.panHandlers)}
     >
+      {isFrozen && (
+        <View
+          style={[
+            styles.frozenInnerBorder,
+            {
+              borderRadius: Math.max(2, borderRadius - 2),
+            },
+          ]}
+          pointerEvents="none"
+        />
+      )}
       {green && <Text style={[styles.greenIcon, { fontSize: Math.min(18, layout.width / 2) }]}>✥</Text>}
     </View>
   );
@@ -276,7 +290,7 @@ export function GridBoard({
   };
 
   const selectedBox = !disabled && selection?.player === activePlayer ? board.boxes[selection.id] : undefined;
-  const selectedMoves = selectedBox ? blockMoves.get(selectedBox.id) ?? NO_BLOCK_MOVES : NO_BLOCK_MOVES;
+  const selectedMoves = selectedBox && selectedBox.frozenBy === null ? blockMoves.get(selectedBox.id) ?? NO_BLOCK_MOVES : NO_BLOCK_MOVES;
   const selectedLayout = selectedBox && selectedMoves.length > 0 ? getBoxLayout(selectedBox) : null;
   const selectedGreen = selectedBox?.blockType === "movable_green";
 
@@ -384,6 +398,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     zIndex: 1,
+  },
+  frozenInnerBorder: {
+    position: "absolute",
+    top: 2,
+    left: 2,
+    right: 2,
+    bottom: 2,
+    borderWidth: 1.5,
+    borderColor: "#FFFFFF",
   },
   directionHint: {
     position: "absolute",
