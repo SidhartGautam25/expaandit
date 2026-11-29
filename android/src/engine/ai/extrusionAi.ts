@@ -7,6 +7,7 @@ import {
   getLegalExtrusionActions,
   getSlideTarget,
   getSubBoards,
+  unfreezePlayerBlocks,
   type ExtrusionAction,
   type ExtrusionMove,
   type ExpansionPlan,
@@ -140,6 +141,14 @@ function expansionGain(expansion: ExpansionPlan, owner: Player | null, player: P
   for (const target of expansion.gulped) {
     gain -= scoreSign(target.owner, player) * target.cells.length;
   }
+  for (const target of expansion.shrunk) {
+    gain -= scoreSign(target.box.owner, player) * target.lostCellsCount;
+    // Freezing an opponent block immobilizes their counter-attack threat for a full turn
+    if (owner !== null && target.box.owner !== null && target.box.owner !== owner) {
+      const freezeBonus = 2.0 + 0.5 * Math.min(target.remainingCells.length, 4);
+      gain += scoreSign(owner, player) * freezeBonus;
+    }
+  }
   return gain;
 }
 
@@ -152,6 +161,7 @@ function analyze(board: GameBoard, search: Search): Analysis {
   const invaded = { 1: 0, 2: 0 };
   const mobility = { 1: 0, 2: 0 };
   const threats = { 1: 0, 2: 0 };
+  const frozenCells = { 1: 0, 2: 0 };
   const margins = new Array<number>(search.frontSizes.length).fill(0);
   const pressure = {
     1: new Float32Array(search.arenaCells.length),
@@ -162,6 +172,9 @@ function analyze(board: GameBoard, search: Search): Analysis {
     const owner = box.owner;
     if (owner === null) continue;
     scoring[owner] += box.cells.length;
+    if (box.frozenBy !== null) {
+      frozenCells[owner] += box.cells.length;
+    }
     for (const cell of box.cells) {
       const arena = search.arenaCells[cellIndex(board, cell)];
       if (!arena) continue;
@@ -201,7 +214,8 @@ function analyze(board: GameBoard, search: Search): Analysis {
       1.2 * (invaded[player] - invaded[rival]) +
       0.35 * (mobility[player] - mobility[rival]) +
       0.85 * (threats[player] - threats[rival]) +
-      3.5 * frontControl;
+      3.5 * frontControl +
+      1.5 * (frozenCells[rival] - frozenCells[player]);
 
   const result = { moves, value, terminal, pressure };
   search.analyses.set(board, result);
@@ -212,7 +226,7 @@ function positionKey(board: GameBoard, search: Search): string {
   const analysis = analyze(board, search);
   if (analysis.key !== undefined) return analysis.key;
 
-  // Normalize block IDs while preserving each block's footprint and owner.
+  // Normalize block IDs while preserving each block's footprint, owner, and freeze state.
   const labels = new Map<string, string>();
   let kinds = "";
   let cells = "";
@@ -227,7 +241,8 @@ function positionKey(board: GameBoard, search: Search): string {
         label = String.fromCharCode(256 + labels.size);
         labels.set(id, label);
         const box = board.boxes[id];
-        kinds += box?.blockType === "movable_green" ? "g" : (box?.owner ?? "b");
+        kinds += (box?.blockType === "wall" ? "w" : box?.blockType === "movable_green" ? "g" : (box?.owner ?? "b")) +
+          (box?.frozenBy ? `!${box.frozenBy}` : "");
       }
       cells += label;
     }
@@ -262,6 +277,12 @@ function orderActions(
       : scoreSign(owner, player);
     const arena = targets[0] && search.arenaCells[cellIndex(board, targets[0])];
     let value = gain * 2;
+    if (
+      action.type === "extrude" &&
+      action.expansion.shrunk.some((s) => s.box.owner !== null && s.box.owner !== owner)
+    ) {
+      value += 2.0;
+    }
     let contested = 0;
     for (const target of targets) {
       const index = cellIndex(board, target);
@@ -284,7 +305,7 @@ function orderActions(
     ? [
         ranked.find(({ action, owner }) => action.type === "extrude" && owner === rival),
         ranked.find(({ action, owner }) => action.type === "spawn" && owner === player),
-        ranked.find(({ action }) => action.type === "slide" || action.type === "spawn_green"),
+        ranked.find(({ action }) => action.type === "slide"),
         ranked.find(({ action, owner }) => action.type === "extrude" && owner === null),
       ].filter((entry) => entry !== undefined)
     : [];
@@ -403,7 +424,8 @@ function* minimax(
   const turns = yield* generateTurns(board, player, actions, search);
   let best = maximizing ? -Infinity : Infinity;
   for (const turn of turns) {
-    const value = yield* minimax(turn.board, opponent(player), depth - 1, actions, alpha, beta, search);
+    const nextBoard = unfreezePlayerBlocks(turn.board, player);
+    const value = yield* minimax(nextBoard, opponent(player), depth - 1, actions, alpha, beta, search);
     if (maximizing) {
       best = Math.max(best, value);
       alpha = Math.max(alpha, best);
@@ -493,10 +515,11 @@ function* searchPlan(
       let bestValue = -Infinity;
       let best = preferred;
       for (const turn of ordered) {
+        const nextBoard = unfreezePlayerBlocks(turn.board, player);
         const value = profile.replyWidth > 0
-          ? yield* immediateReply(turn.board, search, bestValue)
+          ? yield* immediateReply(nextBoard, search, bestValue)
           : yield* minimax(
-              turn.board, opponent(player), depth - 1,
+              nextBoard, opponent(player), depth - 1,
               options.tapsPerTurn, bestValue, Infinity, search
             );
         if (value > bestValue) {

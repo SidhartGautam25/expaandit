@@ -1,9 +1,10 @@
 import { BoxDefinition, BoxShapeType } from "./box";
 
-/** Black obstacles may span a rectangle. Green obstacles occupy one cell. */
+/** Blue neutral blocks or black wall blocks may span a rectangle. Green obstacles occupy one cell. */
 export type NeutralBlockDef = { r1: number; c1: number } & (
   | { blockType?: "neutral"; r2?: number; c2?: number }
   | { blockType: "movable_green"; r2?: never; c2?: never }
+  | { blockType: "wall"; r2?: number; c2?: number }
 );
 
 /** Declarative recipe for building a campaign stage — add new entries to extend the campaign. */

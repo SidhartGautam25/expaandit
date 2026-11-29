@@ -12,6 +12,7 @@ import {
   executeExtrusionAction,
   getActionOwner,
   getLegalExtrusionActions,
+  unfreezePlayerBlocks,
   type ExtrusionAction,
   type ExtrudeDirection,
 } from "../engine/gameEngine";
@@ -374,6 +375,7 @@ export function useGameSession(options?: {
     playMoveSounds(true);
     const moves = [...currentTurnMovesRef.current, ...result.changedCells];
     const remaining = currentTurn.tapsRemaining - 1;
+    let nextBoard = result.board;
     if (remaining > 0) {
       turnRef.current = {
         ...currentTurn,
@@ -382,6 +384,7 @@ export function useGameSession(options?: {
       };
       currentTurnMovesRef.current = moves;
     } else {
+      nextBoard = unfreezePlayerBlocks(nextBoard, player);
       const highlights = getTurnHighlightCoords(moves);
       setLastPlayer1Moves(player === 1 ? highlights : []);
       setLastPlayer2Moves(player === 2 ? highlights : []);
@@ -391,12 +394,12 @@ export function useGameSession(options?: {
       currentTurnMovesRef.current = [];
     }
 
-    boardRef.current = result.board;
-    setBoard(result.board);
+    boardRef.current = nextBoard;
+    setBoard(nextBoard);
     setTurn(turnRef.current);
     setCurrentTurnMoves(currentTurnMovesRef.current);
-    void handleWinCheckRef.current(result.board);
-    return result.board;
+    void handleWinCheckRef.current(nextBoard);
+    return nextBoard;
   }, [activeGameMode, pushSnapshot, makeSnapshot]);
 
   const isBotThinking = activeGameMode === "bot" && activePlayer === 2 &&
@@ -461,8 +464,7 @@ export function useGameSession(options?: {
 
   const handleTileTap = (row: number, col: number) => playHumanAction({ type: "spawn", row, col });
   const handleSpawn = handleTileTap;
-  const handleTileLongPress = (row: number, col: number) =>
-    playHumanAction({ type: "spawn_green", row, col });
+  const handleTileLongPress = handleTileTap;
 
   const handleExtrude = (boxId: string, direction: ExtrudeDirection) =>
     playHumanAction({ type: "extrude", boxId, direction });

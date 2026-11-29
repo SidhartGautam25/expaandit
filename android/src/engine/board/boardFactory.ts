@@ -46,6 +46,7 @@ export function createBoardFromLevel(
   ];
 
   neutralBlocks.forEach((definition, index) => {
+    const wall = definition.blockType === "wall";
     const green = definition.blockType === "movable_green";
     const r1 = Math.min(definition.r1, definition.r2 ?? definition.r1);
     const r2 = Math.max(definition.r1, definition.r2 ?? definition.r1);
@@ -68,7 +69,7 @@ export function createBoardFromLevel(
     const size = cells.length;
     boxes[id] = {
       id,
-      blockType: green ? "movable_green" : "neutral",
+      blockType: wall ? "wall" : green ? "movable_green" : "neutral",
       size,
       captureThreshold: size,
       cells,
@@ -78,9 +79,11 @@ export function createBoardFromLevel(
       owner: null,
       claimedBy: null,
       frozenBy: null,
-      baseColor: green
-        ? EXTRUSION_THEME.greenBlock.primary
-        : EXTRUSION_THEME.neutralBlock.primary,
+      baseColor: wall
+        ? EXTRUSION_THEME.wallBlock.primary
+        : green
+          ? EXTRUSION_THEME.greenBlock.primary
+          : EXTRUSION_THEME.neutralBlock.primary,
     };
     for (const cell of cells) cellMap[cell.row][cell.col] = id;
   });

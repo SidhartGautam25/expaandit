@@ -64,12 +64,12 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     neutralBlocks: OPENING_GREEN_BLOCKS,
   },
 
-  // ── Stage 5: Introduction of Neutral Black Block at the Center ──
+  // ── Stage 5: Introduction of Neutral Blue Block at the Center ──
   {
     id: "campaign-5",
     campaignNumber: 5,
     name: "Center Core",
-    description: "A neutral black block sits at the center! Both players can extrude it, but it gives no points.",
+    description: "A neutral blue block sits at the center! Both players can extrude it, but it gives no points.",
     rows: 10,
     cols: 6,
     botDifficulty: 3,
@@ -81,12 +81,12 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     ],
   },
 
-  // ── Stage 6: Two Neutral Black Blocks (Symmetrically Placed) ──
+  // ── Stage 6: Two Neutral Blue Blocks (Symmetrically Placed) ──
   {
     id: "campaign-6",
     campaignNumber: 6,
     name: "Twin Monoliths",
-    description: "Two neutral blocks placed symmetrically so neither player is favored.",
+    description: "Two neutral blue blocks placed symmetrically so neither player is favored.",
     rows: 10,
     cols: 6,
     botDifficulty: 4,
@@ -97,28 +97,29 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     ],
   },
 
-  // ── Stage 7: Two Neutral Black Blocks (Flank / Wing Placements) ──
+  // ── Stage 7: Neutral Blue Blocks & Black Wall Blocks (Corner Cuts) ──
   {
     id: "campaign-7",
     campaignNumber: 7,
-    name: "Flank Guards",
-    description: "Two neutral blocks guarding the outer wings. Push through the center or steer around.",
+    name: "Corner Cuts",
+    description: "Neutral blue blocks guard the wings, while black wall blocks merge into the border cutting off the corners.",
     rows: 10,
     cols: 6,
     botDifficulty: 5,
     neutralBlocks: [
       { r1: 2, c1: 1 }, // P1 outer wing
       { r1: 7, c1: 4 }, // P2 outer wing (180° symmetric)
-      ...OPENING_GREEN_BLOCKS,
+      { r1: 0, c1: 0, blockType: "wall" }, // Corner wall merging into border
+      { r1: 9, c1: 5, blockType: "wall" }, // Opposite corner wall merging into border
     ],
   },
 
-  // ── Stage 8: Four Neutral Black Blocks (Pillars / Fortress Gates) ──
+  // ── Stage 8: Four Neutral Blue Blocks (Pillars / Fortress Gates) ──
   {
     id: "campaign-8",
     campaignNumber: 8,
     name: "The Pillars",
-    description: "Four black pillars and two sliding green blocks shape the middle lanes.",
+    description: "Four blue pillars and two sliding green blocks shape the middle lanes.",
     rows: 10,
     cols: 6,
     botDifficulty: 6,
@@ -132,7 +133,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     ],
   },
 
-  // ── Stage 9: Four Neutral Black Blocks (Staggered Diagonal Maze) ──
+  // ── Stage 9: Four Neutral Blue Blocks (Staggered Diagonal Maze) ──
   {
     id: "campaign-9",
     campaignNumber: 9,
@@ -150,12 +151,12 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     ],
   },
 
-  // ── Stage 10: Four Neutral Black Blocks (Frontier Border Pinch) ──
+  // ── Stage 10: Four Blue Blocks & Black Edge Walls (Frontier Border Pinch) ──
   {
     id: "campaign-10",
     campaignNumber: 10,
     name: "Border Gateways",
-    description: "Four blocks pinch the midline crossing. Seize the bottlenecks to trap your rival.",
+    description: "Four blue blocks pinch the midline crossing, flanked by black wall blocks merging into the border.",
     rows: 10,
     cols: 6,
     botDifficulty: 6,
@@ -164,7 +165,8 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
       { r1: 4, c1: 4 },
       { r1: 5, c1: 1 },
       { r1: 5, c1: 4 },
-      ...OPENING_GREEN_BLOCKS,
+      { r1: 4, c1: 0, blockType: "wall" },
+      { r1: 5, c1: 5, blockType: "wall" },
     ],
   },
 
@@ -262,7 +264,7 @@ export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
     id: "campaign-16",
     campaignNumber: 16,
     name: "Triad Bastion",
-    description: "The center has a black obstacle, and green blocks can shift the outer lanes.",
+    description: "The center has a blue obstacle, and green blocks can shift the outer lanes.",
     rows: 10,
     cols: 6,
     botDifficulty: 8,

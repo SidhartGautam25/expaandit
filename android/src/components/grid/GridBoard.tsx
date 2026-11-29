@@ -100,11 +100,23 @@ function ExtrudedBlockItem({
   box, layout, borderRadius, moves, disabled,
   player1ColorHex, player2ColorHex, isSelected, onSelect, onAction,
 }: ExtrudedBlockItemProps) {
+  const wall = box.blockType === "wall";
   const green = box.blockType === "movable_green";
   const neutral = box.owner === null;
-  const canInteract = !disabled && moves.length > 0;
-  const blockTheme = green ? EXTRUSION_THEME.greenBlock : EXTRUSION_THEME.neutralBlock;
-  const backgroundColor = neutral ? blockTheme.primary : box.owner === 1 ? player1ColorHex : player2ColorHex;
+  const isFrozen = box.frozenBy !== null;
+  const canInteract = !disabled && moves.length > 0 && !wall && !isFrozen;
+  const blockTheme = wall
+    ? EXTRUSION_THEME.wallBlock
+    : green
+      ? EXTRUSION_THEME.greenBlock
+      : EXTRUSION_THEME.neutralBlock;
+  const backgroundColor = wall
+    ? EXTRUSION_THEME.wallBlock.primary
+    : neutral
+      ? blockTheme.primary
+      : box.owner === 1
+        ? player1ColorHex
+        : player2ColorHex;
   const acted = useRef(false);
 
   const panResponder = useMemo(() => PanResponder.create({
@@ -133,22 +145,44 @@ function ExtrudedBlockItem({
 
   return (
     <View
-      accessible
-      accessibilityLabel={green ? "Green sliding block" : neutral ? "Black block" : "Player " + box.owner + " block"}
+      accessible={!wall}
+      accessibilityLabel={
+        wall
+          ? "Wall obstacle"
+          : green
+            ? "Green sliding block"
+            : neutral
+              ? "Blue block"
+              : isFrozen
+                ? "Player " + box.owner + " block (impacted and frozen)"
+                : "Player " + box.owner + " block"
+      }
       accessibilityActions={canInteract ? [{ name: "activate", label: "Select block" }] : undefined}
       onAccessibilityAction={canInteract ? () => onSelect(box.id) : undefined}
       style={[
         styles.claimedBlock,
         layout,
         {
-          borderRadius,
+          borderRadius: wall ? 0 : borderRadius,
           backgroundColor,
           borderColor: isSelected ? EXTRUSION_THEME.board.frameBg : blockTheme.border,
-          borderWidth: isSelected ? 2 : neutral ? 1 : 0,
+          borderWidth: isSelected ? 2 : wall ? 0 : neutral ? 1 : 0,
         },
       ]}
-      {...panResponder.panHandlers}
+      pointerEvents={wall ? "none" : "auto"}
+      {...(wall ? {} : panResponder.panHandlers)}
     >
+      {isFrozen && (
+        <View
+          style={[
+            styles.frozenInnerBorder,
+            {
+              borderRadius: Math.max(2, borderRadius - 2),
+            },
+          ]}
+          pointerEvents="none"
+        />
+      )}
       {green && <Text style={[styles.greenIcon, { fontSize: Math.min(18, layout.width / 2) }]}>✥</Text>}
     </View>
   );
@@ -226,16 +260,12 @@ export function GridBoard({
   };
 
   const { cellMoves, blockMoves } = useMemo(() => {
-    const cellMoves = new Map<number, { spawn: boolean; green: boolean }>();
+    const cellMoves = new Set<number>();
     const blockMoves = new Map<string, BlockMove[]>();
     for (const move of legalMoves) {
-      if (move.type === "spawn" || move.type === "spawn_green") {
-        const index = move.row * board.cols + move.col;
-        const choices = cellMoves.get(index) ?? { spawn: false, green: false };
-        if (move.type === "spawn") choices.spawn = true;
-        else choices.green = true;
-        cellMoves.set(index, choices);
-      } else {
+      if (move.type === "spawn") {
+        cellMoves.add(move.row * board.cols + move.col);
+      } else if (move.type === "extrude" || move.type === "slide") {
         const choices = blockMoves.get(move.boxId) ?? [];
         choices.push(move);
         blockMoves.set(move.boxId, choices);
@@ -260,7 +290,7 @@ export function GridBoard({
   };
 
   const selectedBox = !disabled && selection?.player === activePlayer ? board.boxes[selection.id] : undefined;
-  const selectedMoves = selectedBox ? blockMoves.get(selectedBox.id) ?? NO_BLOCK_MOVES : NO_BLOCK_MOVES;
+  const selectedMoves = selectedBox && selectedBox.frozenBy === null ? blockMoves.get(selectedBox.id) ?? NO_BLOCK_MOVES : NO_BLOCK_MOVES;
   const selectedLayout = selectedBox && selectedMoves.length > 0 ? getBoxLayout(selectedBox) : null;
   const selectedGreen = selectedBox?.blockType === "movable_green";
 
@@ -281,15 +311,11 @@ export function GridBoard({
             const zone = getCellTerritoryZone(board, row, col);
             if (zone === "void") return null;
 
-            const choices = cellMoves.get(row * board.cols + col);
+            const canSpawn = cellMoves.has(row * board.cols + col);
             const cellBg = zone === "neutral" ? EXTRUSION_THEME.neutral.bg : EXTRUSION_THEME[zone].territoryBg;
-            const spawn = choices?.spawn ? () => {
+            const spawn = canSpawn ? () => {
               setSelection(null);
               (onSpawn ?? onTileTap)(row, col);
-            } : undefined;
-            const placeGreen = choices?.green && onTileLongPress ? () => {
-              setSelection(null);
-              onTileLongPress(row, col);
             } : undefined;
 
             return (
@@ -301,15 +327,10 @@ export function GridBoard({
                   { backgroundColor: cellBg, borderRadius: tileRadius },
                   pressed && styles.pressedCell,
                 ]}
-                disabled={disabled || (!spawn && !placeGreen)}
+                disabled={disabled || !spawn}
                 accessibilityRole="button"
                 accessibilityLabel={`Empty tile, row ${row + 1}, column ${col + 1}`}
-                accessibilityActions={placeGreen ? [{ name: "placeGreen", label: "Place green block" }] : undefined}
-                onAccessibilityAction={placeGreen && !disabled ? (event) => {
-                  if (event.nativeEvent.actionName === "placeGreen") placeGreen();
-                } : undefined}
                 onPress={spawn}
-                onLongPress={placeGreen}
               />
             );
           })
@@ -377,6 +398,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     zIndex: 1,
+  },
+  frozenInnerBorder: {
+    position: "absolute",
+    top: 2,
+    left: 2,
+    right: 2,
+    bottom: 2,
+    borderWidth: 1.5,
+    borderColor: "#FFFFFF",
   },
   directionHint: {
     position: "absolute",

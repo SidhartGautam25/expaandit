@@ -40,6 +40,7 @@ export {
   hasAnyPlayableMoveOnBoard,
   isBoardCompletelyFull,
   computeExtrusionScores,
+  unfreezePlayerBlocks,
 } from "./extrusion/extrusionEngine";
 export type { ExtrudeDirection, TerritoryZone, ExtrusionAction, ExtrusionMove, LegalExtrusionAction, RectBounds } from "./extrusion/extrusionEngine";
 export { getBotExtrusionMove } from "./ai/extrusionAi";
