@@ -106,11 +106,28 @@ jobs:
 
 
       # =========================================================
+      # SET DYNAMIC VERSION CODE
+      # =========================================================
+      - name: Inject Dynamic Version Code
+        working-directory: android
+        run: |
+          node -e "
+            const fs = require('fs');
+            const file = 'app.json';
+            const app = JSON.parse(fs.readFileSync(file, 'utf8'));
+            const buildNum = parseInt('${{ github.run_number }}', 10) || 1;
+            app.expo.android.versionCode = Math.max(buildNum, (app.expo.android.versionCode || 1) + 1);
+            fs.writeFileSync(file, JSON.stringify(app, null, 2));
+            console.log('Set android.versionCode to:', app.expo.android.versionCode);
+          "
+
+
+      # =========================================================
       # GENERATE NATIVE ANDROID PROJECT
       # =========================================================
       - name: Prebuild Native Folders
         working-directory: android
-        run: npx expo prebuild --platform android --no-install
+        run: npx expo prebuild --platform android --clean --no-install
 
 
       # =========================================================
@@ -153,12 +170,19 @@ jobs:
             -Dorg.gradle.workers.max=4
             -Dorg.gradle.daemon=false
             -Dorg.gradle.parallel=true
-            -Dorg.gradle.caching=true
+            -Dorg.gradle.caching=false
 
         run: |
           chmod +x gradlew
           KEYSTORE_PATH="$(pwd)/app/release.keystore"
 
+          echo "=========================================="
+          echo "CLEANING GRADLE BUILD TO PREVENT STALE BUNDLE CACHE"
+          echo "=========================================="
+
+          ./gradlew clean --no-daemon --no-build-cache
+
+          echo ""
           echo "=========================================="
           echo "BUILDING & SIGNING RELEASE APK"
           echo "=========================================="
@@ -170,7 +194,7 @@ jobs:
             -Pandroid.injected.signing.key.password=releasepass123 \
             --no-daemon \
             --max-workers=4 \
-            --build-cache
+            --no-build-cache
 
           echo ""
           echo "=========================================="
@@ -184,7 +208,26 @@ jobs:
             -Pandroid.injected.signing.key.password=releasepass123 \
             --no-daemon \
             --max-workers=4 \
-            --build-cache
+            --no-build-cache
+
+
+      # =========================================================
+      # VERIFY FRESH BUNDLE
+      # =========================================================
+      - name: Verify Fresh Release Bundle in APK
+        working-directory: android/android
+        run: |
+          echo "=========================================="
+          echo "VERIFYING GENERATED RELEASE APK CONTENTS"
+          echo "=========================================="
+          APK_FILE=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -n 1)
+          if [ -f "$APK_FILE" ]; then
+            echo "Found APK: $APK_FILE"
+            unzip -l "$APK_FILE" | grep -i "index.android.bundle" || echo "Warning: index.android.bundle not found in APK"
+          else
+            echo "ERROR: Release APK was not found!"
+            exit 1
+          fi
 
 
       # =========================================================

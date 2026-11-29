@@ -103,11 +103,27 @@ jobs:
         run: npm ci --prefer-offline
 
       # =========================================================
+      # SET DYNAMIC VERSION CODE
+      # =========================================================
+      - name: Inject Dynamic Version Code
+        working-directory: android
+        run: |
+          node -e "
+            const fs = require('fs');
+            const file = 'app.json';
+            const app = JSON.parse(fs.readFileSync(file, 'utf8'));
+            const buildNum = parseInt('${{ github.run_number }}', 10) || 1;
+            app.expo.android.versionCode = Math.max(buildNum, (app.expo.android.versionCode || 1) + 1);
+            fs.writeFileSync(file, JSON.stringify(app, null, 2));
+            console.log('Set android.versionCode to:', app.expo.android.versionCode);
+          "
+
+      # =========================================================
       # GENERATE NATIVE ANDROID PROJECT
       # =========================================================
       - name: Prebuild Native Folders
         working-directory: android
-        run: npx expo prebuild --platform android --no-install
+        run: npx expo prebuild --platform android --clean --no-install
 
       # =========================================================
       # CONFIGURE ANDROID SDK FOR GRADLE
@@ -131,11 +147,18 @@ jobs:
             -Dorg.gradle.workers.max=4
             -Dorg.gradle.daemon=false
             -Dorg.gradle.parallel=true
-            -Dorg.gradle.caching=true
+            -Dorg.gradle.caching=false
 
         run: |
           chmod +x gradlew
 
+          echo "=========================================="
+          echo "CLEANING GRADLE BUILD TO PREVENT STALE BUNDLE CACHE"
+          echo "=========================================="
+
+          ./gradlew clean --no-daemon --no-build-cache
+
+          echo ""
           echo "=========================================="
           echo "BUILDING ANDROID DEBUG APK"
           echo "=========================================="
@@ -143,7 +166,7 @@ jobs:
           ./gradlew assembleDebug \
             --no-daemon \
             --max-workers=4 \
-            --build-cache
+            --no-build-cache
 
           echo ""
           echo "=========================================="
