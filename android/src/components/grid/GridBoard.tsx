@@ -166,7 +166,7 @@ function ExtrudedBlockItem({
           borderRadius: wall ? 0 : borderRadius,
           backgroundColor,
           borderColor: isSelected ? EXTRUSION_THEME.board.frameBg : blockTheme.border,
-          borderWidth: isSelected ? 2 : wall ? 0 : neutral ? 1 : 0,
+          borderWidth: isSelected ? 2 : 0,
         },
       ]}
       pointerEvents={wall ? "none" : "auto"}

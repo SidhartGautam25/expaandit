@@ -1,32 +1,32 @@
 import type { Player } from "../../types/game";
 
-export const PLAYER_1_PRIMARY = "#F5402B";
-export const PLAYER_2_PRIMARY = "#EEAB04";
+export const PLAYER_1_PRIMARY = "#F5452E";
+export const PLAYER_2_PRIMARY = "#F6AE01";
 
 const CREAM = "#E8E4D9";
-const BLACK = "#1A1718";
+const BLACK = "#191516";
 
 export const EXTRUSION_THEME = {
   player1: {
     primary: PLAYER_1_PRIMARY,
-    territoryBg: "#F0D5CD",
-    cellBorder: "#EAB6AB",
+    territoryBg: "#F3DBD5",
+    cellBorder: "#E8BEB5",
     text: "#84281D",
-    pillBg: "#F8E1DB",
+    pillBg: "#F9E4DF",
   },
   player2: {
     primary: PLAYER_2_PRIMARY,
-    territoryBg: "#F1E2B7",
-    cellBorder: "#E5CA83",
+    territoryBg: "#F6ECCF",
+    cellBorder: "#EAD69A",
     text: "#6B4700",
-    pillBg: "#FAEDCA",
+    pillBg: "#FBF2D7",
   },
   neutral: {
     bg: CREAM,
   },
   neutralBlock: {
-    primary: "#3B82F6",
-    border: "#2563EB",
+    primary: "#4C81A1",
+    border: "transparent",
   },
   wallBlock: {
     primary: BLACK,
