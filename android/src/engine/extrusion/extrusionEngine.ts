@@ -367,6 +367,20 @@ function fitsGrowthLimit(bounds: RectBounds, subBoard: SubBoardConfig): boolean 
   );
 }
 
+export function isBlockMaxDimension(board: GameBoard, box: GameBox): boolean {
+  if (box.cells.length === 0) return false;
+  const subBoard = findSubBoardForBox(board, box);
+  if (!subBoard) return false;
+  const rect = getBlockRect(box);
+  const blockHeight = rect.r2 - rect.r1 + 1;
+  const blockWidth = rect.c2 - rect.c1 + 1;
+  const subBoardHeight = subBoard.r2 - subBoard.r1 + 1;
+  const subBoardWidth = subBoard.c2 - subBoard.c1 + 1;
+  const maxHeight = subBoardHeight > 1 ? subBoardHeight - 1 : 1;
+  const maxWidth = subBoardWidth > 1 ? subBoardWidth - 1 : 1;
+  return blockHeight >= maxHeight || blockWidth >= maxWidth;
+}
+
 function planExpansion(
   board: GameBoard,
   box: GameBox,
@@ -403,6 +417,9 @@ function planExpansion(
 
       // Non-player blocks (box.owner === null) cannot gulp any block.
       if (box.owner === null) return null;
+
+      // A block which has reached maximum width or maximum height (either one or both) cannot be gulped!
+      if (isBlockMaxDimension(board, target)) return null;
 
       const list = targetCellsMap.get(id) ?? [];
       list.push(cell);

@@ -9,17 +9,17 @@ const BLACK = "#191516";
 export const EXTRUSION_THEME = {
   player1: {
     primary: PLAYER_1_PRIMARY,
-    territoryBg: "#F3DBD5",
-    cellBorder: "#E8BEB5",
+    territoryBg: "#E8B2A6",
+    cellBorder: "#D99E91",
     text: "#84281D",
-    pillBg: "#F9E4DF",
+    pillBg: "#F2CECA",
   },
   player2: {
     primary: PLAYER_2_PRIMARY,
-    territoryBg: "#F6ECCF",
-    cellBorder: "#EAD69A",
+    territoryBg: "#E8C56C",
+    cellBorder: "#D4AF52",
     text: "#6B4700",
-    pillBg: "#FBF2D7",
+    pillBg: "#F5DB9C",
   },
   neutral: {
     bg: CREAM,

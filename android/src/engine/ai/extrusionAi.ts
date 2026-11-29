@@ -3,10 +3,12 @@ import type { Coord } from "../../types/box";
 import type { Player } from "../../types/game";
 import {
   executeExtrusionAction,
+  findSubBoardForBox,
   getActionOwner,
   getLegalExtrusionActions,
   getSlideTarget,
   getSubBoards,
+  isBlockMaxDimension,
   unfreezePlayerBlocks,
   type ExtrusionAction,
   type ExtrusionMove,
@@ -136,7 +138,12 @@ function scoreSign(owner: Player | null, player: Player): number {
   return owner === null ? 0 : owner === player ? 1 : -1;
 }
 
-function expansionGain(expansion: ExpansionPlan, owner: Player | null, player: Player): number {
+function expansionGain(
+  expansion: ExpansionPlan,
+  owner: Player | null,
+  player: Player,
+  isSecuringMax = false
+): number {
   let gain = scoreSign(owner, player) * expansion.addedCells.length;
   for (const target of expansion.gulped) {
     gain -= scoreSign(target.owner, player) * target.cells.length;
@@ -148,6 +155,10 @@ function expansionGain(expansion: ExpansionPlan, owner: Player | null, player: P
       const freezeBonus = 2.0 + 0.5 * Math.min(target.remainingCells.length, 4);
       gain += scoreSign(owner, player) * freezeBonus;
     }
+  }
+  if (isSecuringMax && owner !== null) {
+    // Reaching maximum width or height makes this block permanently ungulpable!
+    gain += scoreSign(owner, player) * 3.5;
   }
   return gain;
 }
@@ -162,6 +173,7 @@ function analyze(board: GameBoard, search: Search): Analysis {
   const mobility = { 1: 0, 2: 0 };
   const threats = { 1: 0, 2: 0 };
   const frozenCells = { 1: 0, 2: 0 };
+  const securedCells = { 1: 0, 2: 0 };
   const margins = new Array<number>(search.frontSizes.length).fill(0);
   const pressure = {
     1: new Float32Array(search.arenaCells.length),
@@ -174,6 +186,9 @@ function analyze(board: GameBoard, search: Search): Analysis {
     scoring[owner] += box.cells.length;
     if (box.frozenBy !== null) {
       frozenCells[owner] += box.cells.length;
+    }
+    if (isBlockMaxDimension(board, box)) {
+      securedCells[owner] += box.cells.length;
     }
     for (const cell of box.cells) {
       const arena = search.arenaCells[cellIndex(board, cell)];
@@ -215,7 +230,8 @@ function analyze(board: GameBoard, search: Search): Analysis {
       0.35 * (mobility[player] - mobility[rival]) +
       0.85 * (threats[player] - threats[rival]) +
       3.5 * frontControl +
-      1.5 * (frozenCells[rival] - frozenCells[player]);
+      1.5 * (frozenCells[rival] - frozenCells[player]) +
+      1.2 * (securedCells[player] - securedCells[rival]);
 
   const result = { moves, value, terminal, pressure };
   search.analyses.set(board, result);
@@ -272,11 +288,30 @@ function orderActions(
       targets = target ? [target] : [];
     } else targets = [action];
 
+    let isSecuringMax = false;
+    if (action.type === "extrude") {
+      const box = board.boxes[action.boxId];
+      if (box) {
+        const subBoard = findSubBoardForBox(board, box);
+        if (subBoard) {
+          const b = action.expansion.bounds;
+          const h = b.r2 - b.r1 + 1;
+          const w = b.c2 - b.c1 + 1;
+          const maxH = (subBoard.r2 - subBoard.r1 + 1) > 1 ? (subBoard.r2 - subBoard.r1) : 1;
+          const maxW = (subBoard.c2 - subBoard.c1 + 1) > 1 ? (subBoard.c2 - subBoard.c1) : 1;
+          isSecuringMax = h >= maxH || w >= maxW;
+        }
+      }
+    }
+
     const gain = action.type === "extrude"
-      ? expansionGain(action.expansion, owner, player)
+      ? expansionGain(action.expansion, owner, player, isSecuringMax)
       : scoreSign(owner, player);
     const arena = targets[0] && search.arenaCells[cellIndex(board, targets[0])];
     let value = gain * 2;
+    if (isSecuringMax && owner === player) {
+      value += 2.5;
+    }
     if (
       action.type === "extrude" &&
       action.expansion.shrunk.some((s) => s.box.owner !== null && s.box.owner !== owner)

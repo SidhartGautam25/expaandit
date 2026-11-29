@@ -13,7 +13,7 @@ function coordKey(coord: Coord): string {
   return `${coord.row},${coord.col}`;
 }
 
-function dedupeCoords(moves: Coord[], max = 2): Coord[] {
+function dedupeCoords(moves: Coord[], max?: number): Coord[] {
   const unique: Coord[] = [];
   const seen = new Set<string>();
   for (const move of moves) {
@@ -21,7 +21,7 @@ function dedupeCoords(moves: Coord[], max = 2): Coord[] {
     if (seen.has(key)) continue;
     seen.add(key);
     unique.push(move);
-    if (unique.length >= max) break;
+    if (max !== undefined && unique.length >= max) break;
   }
   return unique;
 }
@@ -45,16 +45,14 @@ export function resolveTurnHighlightCoords(
   }
 
   return dedupeCoords(
-    records.map((record) => ({ row: record.row, col: record.col })),
-    2
+    records.map((record) => ({ row: record.row, col: record.col }))
   );
 }
 
 /** Fallback when only legacy coord arrays are available (saved games). */
 export function getTurnHighlightCoords(moves: Coord[]): Coord[] {
   if (moves.length === 0) return [];
-  if (moves.length === 1) return moves;
-  return dedupeCoords(moves, 2);
+  return dedupeCoords(moves);
 }
 
 export function getLastMoveBoxIds(

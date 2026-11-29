@@ -205,6 +205,7 @@ export default function GameScreen() {
     gameMode,
     turn,
     lastBotMoves,
+    recentMoves,
     players,
     selectedPower,
     targetingMode,
@@ -639,6 +640,7 @@ export default function GameScreen() {
             onTileLongPress={handleTileLongPress}
             disabled={isInteractionDisabled}
             lastBotMoves={lastBotMoves}
+            recentMoves={recentMoves}
             activePlayer={activePlayer}
             turn={turn}
             targetingMode={targetingMode}

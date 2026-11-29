@@ -23,6 +23,7 @@ import {
   getBlockRect,
   type ExtrudeDirection,
   type ExtrusionAction,
+  type RectBounds,
 } from "../../engine/extrusion/extrusionEngine";
 import { EXTRUSION_THEME } from "../../constants/theme/extrusionTheme";
 import type { SubBoardConfig } from "../../types/campaignBlueprint";
@@ -60,6 +61,7 @@ interface GridBoardProps {
   onTileLongPress?: (row: number, col: number) => void;
   disabled: boolean;
   lastBotMoves: Coord[];
+  recentMoves?: Coord[];
   activePlayer: Player;
   turn: TurnState;
   targetingMode?: boolean;
@@ -83,6 +85,120 @@ const ARROWS: Record<ExtrudeDirection, { glyph: string; x: number; y: number }> 
 const HINT_SIZE = 24;
 const NO_BLOCK_MOVES: readonly BlockMove[] = [];
 
+interface SegmentRect {
+  minR: number;
+  maxR: number;
+  minC: number;
+  maxC: number;
+}
+
+function darkenColor(hex: string, factor = 0.45): string {
+  if (!hex.startsWith("#") || (hex.length !== 7 && hex.length !== 4)) {
+    return "#333333";
+  }
+  let r = 0, g = 0, b = 0;
+  if (hex.length === 7) {
+    r = parseInt(hex.slice(1, 3), 16);
+    g = parseInt(hex.slice(3, 5), 16);
+    b = parseInt(hex.slice(5, 7), 16);
+  } else {
+    r = parseInt(hex[1] + hex[1], 16);
+    g = parseInt(hex[2] + hex[2], 16);
+    b = parseInt(hex[3] + hex[3], 16);
+  }
+  r = Math.round(Math.max(0, r * factor));
+  g = Math.round(Math.max(0, g * factor));
+  b = Math.round(Math.max(0, b * factor));
+  return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`.toUpperCase();
+}
+
+function getDarkBorderColor(
+  box: GameBox,
+  player1ColorHex: string,
+  player2ColorHex: string
+): string {
+  if (box.owner === 1) {
+    if (player1ColorHex === EXTRUSION_THEME.player1.primary) {
+      return "#78140A";
+    }
+    return darkenColor(player1ColorHex, 0.45);
+  }
+  if (box.owner === 2) {
+    if (player2ColorHex === EXTRUSION_THEME.player2.primary) {
+      return "#6B4700";
+    }
+    return darkenColor(player2ColorHex, 0.45);
+  }
+  if (box.blockType === "movable_green") {
+    return "#065F46";
+  }
+  return "#1E3F54";
+}
+
+function getRecentSegments(cells: readonly Coord[]): SegmentRect[] {
+  if (cells.length === 0) return [];
+
+  let r1 = Infinity;
+  let c1 = Infinity;
+  let r2 = -Infinity;
+  let c2 = -Infinity;
+  const set = new Set<string>();
+  for (const c of cells) {
+    r1 = Math.min(r1, c.row);
+    c1 = Math.min(c1, c.col);
+    r2 = Math.max(r2, c.row);
+    c2 = Math.max(c2, c.col);
+    set.add(`${c.row},${c.col}`);
+  }
+
+  const expected = (r2 - r1 + 1) * (c2 - c1 + 1);
+  if (cells.length === expected && set.size === expected) {
+    return [{ minR: r1, maxR: r2, minC: c1, maxC: c2 }];
+  }
+
+  const remaining = new Set(set);
+  const segments: SegmentRect[] = [];
+
+  while (remaining.size > 0) {
+    let bestR = Infinity;
+    let bestC = Infinity;
+    for (const key of remaining) {
+      const [r, c] = key.split(",").map(Number);
+      if (r < bestR || (r === bestR && c < bestC)) {
+        bestR = r;
+        bestC = c;
+      }
+    }
+
+    let endC = bestC;
+    while (remaining.has(`${bestR},${endC + 1}`)) {
+      endC++;
+    }
+
+    let endR = bestR;
+    while (true) {
+      let canExpandRow = true;
+      for (let c = bestC; c <= endC; c++) {
+        if (!remaining.has(`${endR + 1},${c}`)) {
+          canExpandRow = false;
+          break;
+        }
+      }
+      if (!canExpandRow) break;
+      endR++;
+    }
+
+    segments.push({ minR: bestR, maxR: endR, minC: bestC, maxC: endC });
+    for (let r = bestR; r <= endR; r++) {
+      for (let c = bestC; c <= endC; c++) {
+        remaining.delete(`${r},${c}`);
+      }
+    }
+  }
+
+  return segments;
+}
+
 interface ExtrudedBlockItemProps {
   box: GameBox;
   layout: CellLayout;
@@ -94,11 +210,16 @@ interface ExtrudedBlockItemProps {
   isSelected: boolean;
   onSelect: (boxId: string) => void;
   onAction: (move: BlockMove) => void;
+  recentCells: readonly Coord[];
+  cellSize: number;
+  cellStep: number;
+  blockRect: RectBounds;
 }
 
 function ExtrudedBlockItem({
   box, layout, borderRadius, moves, disabled,
   player1ColorHex, player2ColorHex, isSelected, onSelect, onAction,
+  recentCells, cellSize, cellStep, blockRect,
 }: ExtrudedBlockItemProps) {
   const wall = box.blockType === "wall";
   const green = box.blockType === "movable_green";
@@ -117,6 +238,8 @@ function ExtrudedBlockItem({
       : box.owner === 1
         ? player1ColorHex
         : player2ColorHex;
+  const darkBorderColor = getDarkBorderColor(box, player1ColorHex, player2ColorHex);
+  const recentSegments = useMemo(() => getRecentSegments(recentCells), [recentCells]);
   const acted = useRef(false);
 
   const panResponder = useMemo(() => PanResponder.create({
@@ -172,6 +295,39 @@ function ExtrudedBlockItem({
       pointerEvents={wall ? "none" : "auto"}
       {...(wall ? {} : panResponder.panHandlers)}
     >
+      {recentSegments.map((seg, idx) => {
+        const segLeft = (seg.minC - blockRect.c1) * cellStep;
+        const segTop = (seg.minR - blockRect.r1) * cellStep;
+        const segWidth = (seg.maxC - seg.minC) * cellStep + cellSize;
+        const segHeight = (seg.maxR - seg.minR) * cellStep + cellSize;
+
+        const touchesTop = seg.minR === blockRect.r1;
+        const touchesBottom = seg.maxR === blockRect.r2;
+        const touchesLeft = seg.minC === blockRect.c1;
+        const touchesRight = seg.maxC === blockRect.c2;
+        const innerRadius = Math.max(2, borderRadius - 2);
+
+        return (
+          <View
+            key={`recent-seg-${idx}-${seg.minR}-${seg.minC}`}
+            style={[
+              styles.recentSegmentInnerBorder,
+              {
+                left: segLeft + 2,
+                top: segTop + 2,
+                width: Math.max(0, segWidth - 4),
+                height: Math.max(0, segHeight - 4),
+                borderColor: darkBorderColor,
+                borderTopLeftRadius: touchesTop && touchesLeft ? innerRadius : 2,
+                borderTopRightRadius: touchesTop && touchesRight ? innerRadius : 2,
+                borderBottomLeftRadius: touchesBottom && touchesLeft ? innerRadius : 2,
+                borderBottomRightRadius: touchesBottom && touchesRight ? innerRadius : 2,
+              },
+            ]}
+            pointerEvents="none"
+          />
+        );
+      })}
       {isFrozen && (
         <View
           style={[
@@ -202,9 +358,20 @@ export function GridBoard({
   player2ColorHex = EXTRUSION_THEME.player2.primary,
   availableHeight,
   layoutDensity = "normal",
+  lastBotMoves = [],
+  recentMoves,
 }: GridBoardProps) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [selection, setSelection] = useState<{ id: string; player: Player } | null>(null);
+
+  const activeRecentMoves = useMemo(
+    () => recentMoves ?? lastBotMoves ?? [],
+    [recentMoves, lastBotMoves]
+  );
+  const recentSet = useMemo(
+    () => new Set(activeRecentMoves.map((c) => `${c.row},${c.col}`)),
+    [activeRecentMoves]
+  );
 
   const isTight = layoutDensity === "tight";
   const borderPadding = isTight ? 4 : 5;
@@ -336,23 +503,31 @@ export function GridBoard({
           })
         )}
 
-        {Object.values(board.boxes).map((box) => (
-          <ExtrudedBlockItem
-            key={box.id}
-            box={box}
-            layout={getBoxLayout(box)}
-            borderRadius={tileRadius}
-            moves={blockMoves.get(box.id) ?? NO_BLOCK_MOVES}
-            disabled={disabled}
-            player1ColorHex={player1ColorHex}
-            player2ColorHex={player2ColorHex}
-            isSelected={selectedBox?.id === box.id && selectedMoves.length > 0}
-            onSelect={(id) => setSelection((previous) =>
-              previous?.id === id && previous.player === activePlayer ? null : { id, player: activePlayer }
-            )}
-            onAction={onBlockAction}
-          />
-        ))}
+        {Object.values(board.boxes).map((box) => {
+          const rect = getBlockRect(box);
+          const boxRecentCells = box.cells.filter((c) => recentSet.has(`${c.row},${c.col}`));
+          return (
+            <ExtrudedBlockItem
+              key={box.id}
+              box={box}
+              layout={getBoxLayout(box)}
+              borderRadius={tileRadius}
+              moves={blockMoves.get(box.id) ?? NO_BLOCK_MOVES}
+              disabled={disabled}
+              player1ColorHex={player1ColorHex}
+              player2ColorHex={player2ColorHex}
+              isSelected={selectedBox?.id === box.id && selectedMoves.length > 0}
+              onSelect={(id) => setSelection((previous) =>
+                previous?.id === id && previous.player === activePlayer ? null : { id, player: activePlayer }
+              )}
+              onAction={onBlockAction}
+              recentCells={boxRecentCells}
+              cellSize={metrics.cellSize}
+              cellStep={cellStep}
+              blockRect={rect}
+            />
+          );
+        })}
 
         {selectedLayout && selectedMoves.map((move) => {
           const { glyph, x, y } = ARROWS[move.direction];
@@ -398,6 +573,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     zIndex: 1,
+    overflow: "hidden",
+  },
+  recentSegmentInnerBorder: {
+    position: "absolute",
+    borderWidth: 1.5,
+    backgroundColor: "transparent",
   },
   frozenInnerBorder: {
     position: "absolute",
