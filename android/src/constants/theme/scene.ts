@@ -113,11 +113,14 @@ export const GAME_SCENE = {
   },
 
   controls: {
-    bg: ui.peach,
-    border: withAlpha(ui.peachDeep, 0.5),
-    text: ui.chocolate,
-    primaryBg: ui.sky,
-    primaryText: ui.navy,
+    bg: "#EAA866",
+    border: "#C48248",
+    borderBottom: "#965222",
+    text: "#4A1E00",
+    primaryBg: "#3A2214",
+    primaryBorder: "#55331E",
+    primaryBorderBottom: "#22120A",
+    primaryText: "#FFF6DC",
   },
 
   board: {

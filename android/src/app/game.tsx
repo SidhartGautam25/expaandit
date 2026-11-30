@@ -668,10 +668,11 @@ export default function GameScreen() {
             ]}
           >
             <Pressable
-              style={[
+              style={({ pressed }) => [
                 styles.largeLeaveBtn,
                 isCompactLayout && styles.largeBtnCompact,
                 isTightLayout && styles.largeBtnTight,
+                pressed && styles.btnPressed,
               ]}
               onPress={() => setShowLeaveModal(true)}
             >
@@ -681,17 +682,18 @@ export default function GameScreen() {
             </Pressable>
 
             <Pressable
-              style={[
+              style={({ pressed }) => [
                 styles.largeUndoBtn,
                 isCompactLayout && styles.largeBtnCompact,
                 isTightLayout && styles.largeBtnTight,
                 !canUndo && styles.btnDisabled,
+                pressed && canUndo && styles.btnPressed,
               ]}
               onPress={handleUndo}
               disabled={!canUndo}
             >
               <Text style={[styles.largeUndoText, !canUndo && styles.textDisabled]}>
-                ↩ UNDO LAST STEP
+                ↩  UNDO LAST STEP
               </Text>
             </Pressable>
           </View>
@@ -787,61 +789,84 @@ const styles = StyleSheet.create({
     ...GAME_TYPOGRAPHY.button,
   },
   textDisabled: {
-    color: COLORS.textMuted,
+    color: GAME_SCENE.controls.primaryText,
+    opacity: 0.6,
   },
   bottomRow: {
     flexDirection: "row",
-    gap: 12,
+    gap: 14,
+    alignItems: "center",
   },
   bottomRowCompact: {
-    gap: 8,
+    gap: 10,
   },
   bottomRowTight: {
-    gap: 6,
+    gap: 8,
   },
   largeLeaveBtn: {
     flex: 1,
-    height: 50,
-    borderRadius: 16,
+    height: 52,
+    borderRadius: 18,
     backgroundColor: GAME_SCENE.controls.bg,
     borderWidth: 1.5,
     borderColor: GAME_SCENE.controls.border,
+    borderBottomWidth: 4.5,
+    borderBottomColor: GAME_SCENE.controls.borderBottom,
     justifyContent: "center",
     alignItems: "center",
+    shadowColor: GAME_SCENE.controls.borderBottom,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    elevation: 3,
   },
   largeBtnCompact: {
-    height: 42,
-    borderRadius: 14,
+    height: 44,
+    borderRadius: 15,
+    borderBottomWidth: 3.5,
   },
   largeBtnTight: {
-    height: 34,
-    borderRadius: 12,
+    height: 38,
+    borderRadius: 13,
+    borderBottomWidth: 3,
+  },
+  btnPressed: {
+    transform: [{ translateY: 2 }],
+    borderBottomWidth: 2.5,
   },
   bottomBtnTextTight: {
     fontSize: 12,
   },
   largeLeaveText: {
-    ...GAME_TYPOGRAPHY.button,
+    fontSize: 15,
+    fontWeight: "900",
     color: GAME_SCENE.controls.text,
+    letterSpacing: 0.6,
+    includeFontPadding: false,
   },
   largeUndoBtn: {
-    flex: 1.5,
-    height: 50,
-    borderRadius: 16,
+    flex: 1.55,
+    height: 52,
+    borderRadius: 18,
     backgroundColor: GAME_SCENE.controls.primaryBg,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1.5,
-    borderColor: GAME_SCENE.panels.banner.border,
-    shadowColor: GAME_SCENE.panel.shadow,
-    shadowOffset: { width: 0, height: 3 },
+    borderColor: GAME_SCENE.controls.primaryBorder,
+    borderBottomWidth: 4.5,
+    borderBottomColor: GAME_SCENE.controls.primaryBorderBottom,
+    shadowColor: GAME_SCENE.controls.primaryBorderBottom,
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
-    shadowRadius: 4,
+    shadowRadius: 3,
     elevation: 3,
   },
   largeUndoText: {
-    ...GAME_TYPOGRAPHY.button,
+    fontSize: 14,
+    fontWeight: "900",
     color: GAME_SCENE.controls.primaryText,
+    letterSpacing: 0.5,
+    includeFontPadding: false,
   },
   modalOverlay: {
     flex: 1,
