@@ -22,11 +22,11 @@ export const palette = {
     panelBorder: "#E8D4B8",
     accent: "#FF9F1A",
     accentSoft: "#FFB830",
-    /** Onet-style board-screen UI — peach, cream, chocolate, navy, sky */
+    /** Board-screen UI — warm vintage cream matching scorecard, board & buttons */
     ui: {
-      screenTop: "#EAF6FC",
-      screen: "#F5E9DC",
-      screenBottom: "#EFE0D0",
+      screenTop: "#FFF8E7",
+      screen: "#FDF0D6",
+      screenBottom: "#FCE5C2",
       card: "#FFFAF4",
       cardInner: "#F8F1E8",
       chocolate: "#5C3D2E",

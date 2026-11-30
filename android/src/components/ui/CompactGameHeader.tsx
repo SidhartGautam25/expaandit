@@ -1,13 +1,11 @@
 import React from "react";
 import { StyleSheet, View, Text } from "react-native";
 import { Player } from "../../types/game";
-import { GamifiedPanel } from "./GamifiedPanel";
 import { formatPercent } from "../../utils/formatting";
-import { EXTRUSION_THEME } from "../../constants/theme/extrusionTheme";
 
 interface CompactGameHeaderProps {
   levelNumber: number;
-  stageName: string;
+  stageName?: string;
   player1Score: number;
   player2Score: number;
   totalBoxes: number;
@@ -23,7 +21,6 @@ interface CompactGameHeaderProps {
 
 export function CompactGameHeader({
   levelNumber,
-  stageName,
   player1Score,
   player2Score,
   totalBoxes,
@@ -32,8 +29,7 @@ export function CompactGameHeader({
   isBotThinking,
   winner,
   gameMode,
-  player1ColorHex = EXTRUSION_THEME.player1.primary,
-  player2ColorHex = EXTRUSION_THEME.player2.primary,
+  density = "normal",
 }: CompactGameHeaderProps) {
   const isBotMode = gameMode === "bot";
   const p1Percent = formatPercent(player1Score, totalBoxes);
@@ -46,7 +42,7 @@ export function CompactGameHeader({
     else if (winner === 2) turnStatusText = isBotMode ? "BOT WON 💀" : "P2 WON! 🏆";
     else turnStatusText = "DRAW! 🤝";
   } else if (isBotThinking) {
-    turnStatusText = "🤖 Thinking…";
+    turnStatusText = "Thinking…";
   } else {
     const actionWord = tapsRemaining === 1 ? "action" : "actions";
     turnStatusText = isBotMode
@@ -57,93 +53,129 @@ export function CompactGameHeader({
   }
 
   const isP1Active = activePlayer === 1 && !winner && !isBotThinking;
-  const isP2Active = activePlayer === 2 && !winner && isBotMode ? isBotThinking : activePlayer === 2 && !winner;
+  const isP2Active =
+    activePlayer === 2 && !winner && (isBotMode ? isBotThinking : true);
+
+  const isCompact = density === "compact";
+  const isTight = density === "tight";
 
   return (
-    <GamifiedPanel variant="card" contentStyle={styles.card}>
-      <View style={styles.container}>
-        {/* Left: Stage Info */}
-        <View style={styles.stageBlock}>
-          <Text style={styles.stageTitle} numberOfLines={1}>
-            Stage {levelNumber}
-          </Text>
-          <Text style={styles.stageSubtitle} numberOfLines={1}>
-            {stageName}
-          </Text>
-        </View>
-
-        {/* Center: Territory Scores */}
-        <View style={styles.scoresSection}>
-          <View
-            style={[
-              styles.scorePill,
-              styles.scorePillP1,
-              isP1Active && styles.activeP1Border,
-            ]}
-          >
-            <Text style={styles.playerLabelP1}>{isBotMode ? "YOU" : "P1"}</Text>
-            <Text style={styles.scoreValP1}>{player1Score}</Text>
-            <Text style={styles.percentTextP1}>{p1Percent}</Text>
-          </View>
-
-          <View style={styles.vsCircle}>
-            <Text style={styles.vsText}>VS</Text>
-          </View>
-
-          <View
-            style={[
-              styles.scorePill,
-              styles.scorePillP2,
-              isP2Active && styles.activeP2Border,
-            ]}
-          >
-            <Text style={styles.percentTextP2}>{p2Percent}</Text>
-            <Text style={styles.scoreValP2}>{player2Score}</Text>
-            <Text style={styles.playerLabelP2}>{isBotMode ? "BOT" : "P2"}</Text>
-          </View>
-        </View>
-
-        {/* Right: Turn / Actions Info */}
-        <View style={styles.turnBlock}>
-          <View
-            style={[
-              styles.turnPill,
-              isBotThinking && styles.turnPillBot,
-              winner !== null && styles.turnPillWinner,
-            ]}
-          >
-            {!winner && !isBotThinking && (
-              <View
-                style={[
-                  styles.turnDot,
-                  {
-                    backgroundColor:
-                      activePlayer === 1 ? player1ColorHex : player2ColorHex,
-                  },
-                ]}
-              />
-            )}
+    <View style={styles.cardWrapper}>
+      <View
+        style={[
+          styles.card,
+          isCompact && styles.cardCompact,
+          isTight && styles.cardTight,
+        ]}
+      >
+        <View style={styles.container}>
+          {/* Left: Stage Info (only Stage X) */}
+          <View style={styles.stageBlock}>
             <Text
               style={[
-                styles.turnText,
-                isBotThinking && styles.turnTextBot,
-                winner !== null && styles.turnTextWinner,
+                styles.stageTitle,
+                isCompact && styles.stageTitleCompact,
+                isTight && styles.stageTitleTight,
               ]}
               numberOfLines={1}
             >
-              {turnStatusText}
+              Stage {levelNumber}
             </Text>
+          </View>
+
+          {/* Vertical Divider */}
+          <View style={styles.divider} />
+
+          {/* Center: Territory Scores */}
+          <View style={styles.scoresSection}>
+            <View
+              style={[
+                styles.scorePill,
+                styles.scorePillP1,
+                isP1Active && styles.activeP1Border,
+              ]}
+            >
+              <Text style={styles.playerLabelP1}>{isBotMode ? "You" : "P1"}</Text>
+              <Text style={styles.scoreValP1}>{player1Score}</Text>
+              <Text style={styles.percentTextP1}>{p1Percent}</Text>
+            </View>
+
+            <Text style={styles.vsText}>vs</Text>
+
+            <View
+              style={[
+                styles.scorePill,
+                styles.scorePillP2,
+                isP2Active && styles.activeP2Border,
+              ]}
+            >
+              <Text style={styles.percentTextP2}>{p2Percent}</Text>
+              <Text style={styles.scoreValP2}>{player2Score}</Text>
+              <Text style={styles.playerLabelP2}>{isBotMode ? "BOT" : "P2"}</Text>
+            </View>
+          </View>
+
+          {/* Right: Turn / Actions Info (harmonized with scorecard theme) */}
+          <View style={styles.turnBlock}>
+            <View
+              style={[
+                styles.turnPill,
+                winner !== null && styles.turnPillWinner,
+              ]}
+            >
+              {!winner && (
+                <View
+                  style={[
+                    styles.turnDot,
+                    isBotThinking && styles.turnDotBot,
+                  ]}
+                />
+              )}
+              <Text
+                style={[
+                  styles.turnText,
+                  winner !== null && styles.turnTextWinner,
+                ]}
+                numberOfLines={1}
+              >
+                {turnStatusText}
+              </Text>
+            </View>
           </View>
         </View>
       </View>
-    </GamifiedPanel>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  cardWrapper: {
+    width: "100%",
+  },
   card: {
-    paddingHorizontal: 12,
+    backgroundColor: "#FFF6DC",
+    borderWidth: 1.5,
+    borderColor: "#C6905D",
+    borderBottomWidth: 3.5,
+    borderBottomColor: "#BA8253",
+    borderRadius: 20,
+    paddingHorizontal: 11,
     paddingVertical: 7,
+    shadowColor: "#BA8253",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  cardCompact: {
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+    borderRadius: 17,
+  },
+  cardTight: {
+    paddingVertical: 4,
+    paddingHorizontal: 7,
+    borderRadius: 14,
   },
   container: {
     flexDirection: "row",
@@ -151,143 +183,145 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   stageBlock: {
-    flex: 1.1,
+    flexShrink: 0,
     justifyContent: "center",
+    alignItems: "center",
   },
   stageTitle: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#1E293B",
+    fontSize: 13.5,
+    fontWeight: "900",
+    color: "#2E1B0E",
     includeFontPadding: false,
+    lineHeight: 18,
   },
-  stageSubtitle: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: "#64748B",
-    includeFontPadding: false,
+  stageTitleCompact: {
+    fontSize: 12.5,
+    lineHeight: 16,
+  },
+  stageTitleTight: {
+    fontSize: 11.5,
+    lineHeight: 14,
+  },
+  divider: {
+    width: 1.5,
+    height: 24,
+    backgroundColor: "#C6905D",
+    marginHorizontal: 8,
+    borderRadius: 1,
   },
   scoresSection: {
-    flex: 2,
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 5,
+    gap: 4,
   },
   scorePill: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 10,
+    borderRadius: 14,
     gap: 4,
   },
   scorePillP1: {
-    backgroundColor: EXTRUSION_THEME.player1.pillBg,
-    borderWidth: 1,
-    borderColor: EXTRUSION_THEME.player1.cellBorder,
+    backgroundColor: "#F45338",
+    borderWidth: 1.5,
+    borderColor: "#D03B20",
   },
   activeP1Border: {
-    borderColor: EXTRUSION_THEME.player1.primary,
+    borderColor: "#B92B14",
     borderWidth: 1.5,
   },
   playerLabelP1: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "800",
-    color: EXTRUSION_THEME.player1.text,
-    includeFontPadding: false,
-  },
-  percentTextP1: {
-    fontSize: 10,
-    fontWeight: "700",
-    color: EXTRUSION_THEME.player1.text,
-    opacity: 0.9,
+    color: "#FFF5DD",
     includeFontPadding: false,
   },
   scoreValP1: {
     fontSize: 15,
     fontWeight: "900",
-    color: EXTRUSION_THEME.player1.text,
+    color: "#FFFFFF",
+    includeFontPadding: false,
+  },
+  percentTextP1: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#FFF5DD",
+    opacity: 0.95,
     includeFontPadding: false,
   },
   scorePillP2: {
-    backgroundColor: EXTRUSION_THEME.player2.pillBg,
-    borderWidth: 1,
-    borderColor: EXTRUSION_THEME.player2.cellBorder,
+    backgroundColor: "#FBCB4C",
+    borderWidth: 1.5,
+    borderColor: "#D6A327",
   },
   activeP2Border: {
-    borderColor: EXTRUSION_THEME.player2.primary,
+    borderColor: "#B07E0A",
     borderWidth: 1.5,
-  },
-  playerLabelP2: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: EXTRUSION_THEME.player2.text,
-    includeFontPadding: false,
   },
   percentTextP2: {
     fontSize: 10,
     fontWeight: "700",
-    color: EXTRUSION_THEME.player2.text,
-    opacity: 0.9,
+    color: "#2E1B0E",
+    opacity: 0.95,
     includeFontPadding: false,
   },
   scoreValP2: {
     fontSize: 15,
     fontWeight: "900",
-    color: EXTRUSION_THEME.player2.text,
+    color: "#2E1B0E",
     includeFontPadding: false,
   },
-  vsCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: "#F1F5F9",
-    alignItems: "center",
-    justifyContent: "center",
+  playerLabelP2: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: "#2E1B0E",
+    includeFontPadding: false,
   },
   vsText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: "900",
-    color: "#64748B",
+    color: "#2E1B0E",
+    marginHorizontal: 2,
     includeFontPadding: false,
   },
   turnBlock: {
-    flex: 1.2,
+    flexShrink: 0,
     alignItems: "flex-end",
     justifyContent: "center",
+    marginLeft: 4,
   },
   turnPill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#FFF2D2",
     paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    gap: 4,
-  },
-  turnPillBot: {
-    backgroundColor: "#FEF3C7",
-    borderColor: "#FCD34D",
+    paddingVertical: 4.5,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: "#C6905D",
+    gap: 5,
   },
   turnPillWinner: {
     backgroundColor: "#DCFCE7",
     borderColor: "#86EFAC",
   },
   turnDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: "#E53935",
+  },
+  turnDotBot: {
+    backgroundColor: "#F59E0B",
   },
   turnText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#334155",
+    color: "#2E1B0E",
     includeFontPadding: false,
-  },
-  turnTextBot: {
-    color: "#B45309",
   },
   turnTextWinner: {
     color: "#15803D",

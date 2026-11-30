@@ -12,13 +12,14 @@ export const GAME_SCENE = {
   backgroundLocations: [0, 0.45, 1] as const,
 
   decor: {
-    enabled: false,
-    flowerPink: land.flowerPink,
-    flowerYellow: land.flowerYellow,
-    flowerPurple: land.flowerPurple,
-    crop: land.crop,
-    grass: land.grass,
-    opacity: 0,
+    enabled: true,
+    hexagonPeach: "#FACAB3",
+    hexagonYellow: "#FDE399",
+    hexagonSage: "#CBDCD6",
+    bushDark: "#7AA647",
+    bushMain: "#8FB856",
+    bushLight: "#A0C863",
+    opacity: 0.65,
   },
 
   text: {
@@ -113,11 +114,14 @@ export const GAME_SCENE = {
   },
 
   controls: {
-    bg: ui.peach,
-    border: withAlpha(ui.peachDeep, 0.5),
-    text: ui.chocolate,
-    primaryBg: ui.sky,
-    primaryText: ui.navy,
+    bg: "#EAA866",
+    border: "#C48248",
+    borderBottom: "#965222",
+    text: "#4A1E00",
+    primaryBg: "#3A2214",
+    primaryBorder: "#55331E",
+    primaryBorderBottom: "#22120A",
+    primaryText: "#FFF6DC",
   },
 
   board: {
