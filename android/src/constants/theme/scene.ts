@@ -12,13 +12,14 @@ export const GAME_SCENE = {
   backgroundLocations: [0, 0.45, 1] as const,
 
   decor: {
-    enabled: false,
-    flowerPink: land.flowerPink,
-    flowerYellow: land.flowerYellow,
-    flowerPurple: land.flowerPurple,
-    crop: land.crop,
-    grass: land.grass,
-    opacity: 0,
+    enabled: true,
+    hexagonPeach: "#FACAB3",
+    hexagonYellow: "#FDE399",
+    hexagonSage: "#CBDCD6",
+    bushDark: "#7AA647",
+    bushMain: "#8FB856",
+    bushLight: "#A0C863",
+    opacity: 0.65,
   },
 
   text: {
