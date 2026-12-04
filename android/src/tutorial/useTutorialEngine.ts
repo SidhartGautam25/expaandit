@@ -26,7 +26,7 @@ export interface UseTutorialEngineResult {
 const INITIAL_TUTORIAL_BOARD: GameBoard = createBoardFromLevel(getCampaignLevel("campaign-0"));
 
 // Specialized board containing 2-box, 3-box, and 4-box plots (Steps 28+)
-const MULTI_CELL_TUTORIAL_BOARD: GameBoard = createBoardFromLevel(getCampaignLevel("campaign-8"));
+const MULTI_CELL_TUTORIAL_BOARD: GameBoard = createBoardFromLevel(getCampaignLevel("campaign-18"));
 
 function getBoardForStepIndex(stepIndex: number): GameBoard {
   // Steps 28+ (stepIndex >= 27) switch seamlessly to the Multi-Cell Board!

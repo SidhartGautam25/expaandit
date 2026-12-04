@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   getCampaignLevel,
   getVisibleCampaignLevelByNumber,
+  MAX_CAMPAIGN_NUMBER,
   VISIBLE_CAMPAIGN_LEVELS,
 } from "../registries/campaignLevels";
 
@@ -30,7 +31,7 @@ export function normalizeCampaignProgress(
     if (level.campaignNumber > 0 && !level.hidden) {
       highestFromCompleted = Math.max(
         highestFromCompleted,
-        Math.min(level.campaignNumber + 1, VISIBLE_CAMPAIGN_LEVELS.length)
+        Math.min(level.campaignNumber + 1, MAX_CAMPAIGN_NUMBER)
       );
     }
   }
@@ -43,7 +44,7 @@ export function normalizeCampaignProgress(
 
   return {
     completedLevelIds,
-    highestUnlocked: Math.min(highestUnlocked, VISIBLE_CAMPAIGN_LEVELS.length),
+    highestUnlocked: Math.min(highestUnlocked, MAX_CAMPAIGN_NUMBER),
   };
 }
 
@@ -123,7 +124,7 @@ export function useCampaignProgress() {
           completedLevelIds,
           highestUnlocked: Math.max(
             prev.highestUnlocked,
-            Math.min(level.campaignNumber + 1, VISIBLE_CAMPAIGN_LEVELS.length)
+            Math.min(level.campaignNumber + 1, MAX_CAMPAIGN_NUMBER)
           ),
         });
 

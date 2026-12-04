@@ -107,6 +107,12 @@ export const VISIBLE_CAMPAIGN_LEVELS: CampaignLevel[] = CAMPAIGN_BLUEPRINTS.map(
   buildLevelFromBlueprint
 );
 
+/** Highest playable stage number in the visible campaign */
+export const MAX_CAMPAIGN_NUMBER: number = VISIBLE_CAMPAIGN_LEVELS.reduce(
+  (max, level) => Math.max(max, level.campaignNumber),
+  1
+);
+
 /** Legacy special levels — logic kept, hidden from UI until re-enabled */
 const treasureHunt = buildLegacyLevel(
   "treasure-hunt",

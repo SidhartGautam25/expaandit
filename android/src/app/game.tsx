@@ -23,7 +23,7 @@ import {
 } from "../constants/theme";
 import { APP_NAME } from "../constants/app";
 import {
-  VISIBLE_CAMPAIGN_LEVELS,
+  MAX_CAMPAIGN_NUMBER,
   normalizeCampaignLevelId,
 } from "../registries/campaignLevels";
 import { parseRouteParam, parseRouteGameMode } from "../utils/routeParams";
@@ -274,7 +274,7 @@ export default function GameScreen() {
     const hasNextLevel =
       isBotMode &&
       currentCampaignNumber > 0 &&
-      currentCampaignNumber < VISIBLE_CAMPAIGN_LEVELS.length;
+      currentCampaignNumber < MAX_CAMPAIGN_NUMBER;
 
     let modalTitle = "";
     let modalSubtitle = "";
