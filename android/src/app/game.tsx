@@ -468,27 +468,42 @@ export default function GameScreen() {
             </View>
 
             <View style={styles.modalCardsRow}>
-              <View style={[styles.modalCard, styles.modalCardP1]}>
-                <Text style={styles.modalCardLabelP1}>
-                  {isBotMode ? "YOU (P1)" : "PLAYER 1"}
-                </Text>
-                <Text style={styles.modalCardValP1}>{scores.player1}</Text>
-                <Text style={styles.modalCardPercentP1}>{p1Percent}% claimed</Text>
-              </View>
+              {(() => {
+                const isSwappedColors = player1ColorHex === EXTRUSION_THEME.player2.primary;
+                return (
+                  <>
+                    <View style={[styles.modalCard, isSwappedColors ? styles.modalCardP2 : styles.modalCardP1]}>
+                      <Text style={isSwappedColors ? styles.modalCardLabelP2 : styles.modalCardLabelP1}>
+                        {isBotMode ? "YOU (P1)" : "PLAYER 1"}
+                      </Text>
+                      <Text style={isSwappedColors ? styles.modalCardValP2 : styles.modalCardValP1}>
+                        {scores.player1}
+                      </Text>
+                      <Text style={isSwappedColors ? styles.modalCardPercentP2 : styles.modalCardPercentP1}>
+                        {p1Percent}% claimed
+                      </Text>
+                    </View>
 
-              <View style={styles.vsOuter}>
-                <View style={styles.vsStarburst}>
-                  <Text style={styles.vsText}>vs</Text>
-                </View>
-              </View>
+                    <View style={styles.vsOuter}>
+                      <View style={styles.vsStarburst}>
+                        <Text style={styles.vsText}>vs</Text>
+                      </View>
+                    </View>
 
-              <View style={[styles.modalCard, styles.modalCardP2]}>
-                <Text style={styles.modalCardLabelP2}>
-                  {isBotMode ? "BOT (P2)" : "PLAYER 2"}
-                </Text>
-                <Text style={styles.modalCardValP2}>{scores.player2}</Text>
-                <Text style={styles.modalCardPercentP2}>{p2Percent}% claimed</Text>
-              </View>
+                    <View style={[styles.modalCard, isSwappedColors ? styles.modalCardP1 : styles.modalCardP2]}>
+                      <Text style={isSwappedColors ? styles.modalCardLabelP1 : styles.modalCardLabelP2}>
+                        {isBotMode ? "BOT (P2)" : "PLAYER 2"}
+                      </Text>
+                      <Text style={isSwappedColors ? styles.modalCardValP1 : styles.modalCardValP2}>
+                        {scores.player2}
+                      </Text>
+                      <Text style={isSwappedColors ? styles.modalCardPercentP1 : styles.modalCardPercentP2}>
+                        {p2Percent}% claimed
+                      </Text>
+                    </View>
+                  </>
+                );
+              })()}
             </View>
 
             {currentCampaignNumber > 0 && isBotMode && (
@@ -499,44 +514,40 @@ export default function GameScreen() {
               </View>
             )}
 
-            {isVictory && (
+            {(isVictory || (winner === 2 && isBotMode)) ? (
               <View style={styles.modalStarsSection}>
                 <View style={styles.modalStarsRow}>
                   {[1, 2, 3].map((starIdx) => {
-                    const active = starIdx <= numStars;
+                    const active = isVictory && starIdx <= numStars;
                     return (
                       <ThreeDStar key={starIdx} active={active} large={isTablet} />
                     );
                   })}
                 </View>
-                <Text style={styles.modalStarMsg}>{starMessage}</Text>
+                <Text style={styles.modalStarMsg}>
+                  {isVictory
+                    ? starMessage
+                    : "SO CLOSE! GIVE IT ANOTHER SHOT!"}
+                </Text>
               </View>
-            )}
-
-            {!isVictory && (
-              <Text style={styles.modalSubtitleText}>
-                {modalSubtitle}
-              </Text>
+            ) : (
+              <View style={styles.modalStarsSection}>
+                <Text style={styles.modalStarMsg}>
+                  {modalSubtitle.toUpperCase()}
+                </Text>
+              </View>
             )}
 
             <View style={styles.modalActions}>
               <Pressable
                 style={({ pressed }) => [
                   styles.modalPrimaryBtn,
-                  isVictory
-                    ? styles.modalPrimaryBtnGold
-                    : (winner === 2 && isBotMode)
-                      ? styles.modalPrimaryBtnRed
-                      : { backgroundColor: modalColor },
+                  styles.modalPrimaryBtnGold,
                   pressed && styles.btnPressed,
                 ]}
                 onPress={onButtonPress}
               >
-                <Text style={[
-                  styles.modalPrimaryBtnText,
-                  isVictory && styles.modalPrimaryBtnGoldText,
-                  (!isVictory && winner === 2 && isBotMode) && styles.modalPrimaryBtnRedText
-                ]}>
+                <Text style={[styles.modalPrimaryBtnText, styles.modalPrimaryBtnGoldText]}>
                   {buttonText}
                 </Text>
               </Pressable>

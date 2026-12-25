@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, View, Text } from "react-native";
 import { Player } from "../../types/game";
 import { formatPercent } from "../../utils/formatting";
+import { EXTRUSION_THEME } from "../../constants/theme/extrusionTheme";
 
 interface CompactGameHeaderProps {
   levelNumber: number;
@@ -29,8 +30,10 @@ export function CompactGameHeader({
   isBotThinking,
   winner,
   gameMode,
+  player1ColorHex = EXTRUSION_THEME.player1.primary,
   density = "normal",
 }: CompactGameHeaderProps) {
+  const isSwappedColors = player1ColorHex === EXTRUSION_THEME.player2.primary;
   const isBotMode = gameMode === "bot";
   const p1Percent = formatPercent(player1Score, totalBoxes);
   const p2Percent = formatPercent(player2Score, totalBoxes);
@@ -91,13 +94,19 @@ export function CompactGameHeader({
             <View
               style={[
                 styles.scorePill,
-                styles.scorePillP1,
-                isP1Active && styles.activeP1Border,
+                isSwappedColors ? styles.scorePillP2 : styles.scorePillP1,
+                isP1Active && (isSwappedColors ? styles.activeP2Border : styles.activeP1Border),
               ]}
             >
-              <Text style={styles.playerLabelP1}>{isBotMode ? "You" : "P1"}</Text>
-              <Text style={styles.scoreValP1}>{player1Score}</Text>
-              <Text style={styles.percentTextP1}>{p1Percent}</Text>
+              <Text style={isSwappedColors ? styles.playerLabelP2 : styles.playerLabelP1}>
+                {isBotMode ? "You" : "P1"}
+              </Text>
+              <Text style={isSwappedColors ? styles.scoreValP2 : styles.scoreValP1}>
+                {player1Score}
+              </Text>
+              <Text style={isSwappedColors ? styles.percentTextP2 : styles.percentTextP1}>
+                {p1Percent}
+              </Text>
             </View>
 
             <Text style={styles.vsText}>vs</Text>
@@ -105,13 +114,19 @@ export function CompactGameHeader({
             <View
               style={[
                 styles.scorePill,
-                styles.scorePillP2,
-                isP2Active && styles.activeP2Border,
+                isSwappedColors ? styles.scorePillP1 : styles.scorePillP2,
+                isP2Active && (isSwappedColors ? styles.activeP1Border : styles.activeP2Border),
               ]}
             >
-              <Text style={styles.percentTextP2}>{p2Percent}</Text>
-              <Text style={styles.scoreValP2}>{player2Score}</Text>
-              <Text style={styles.playerLabelP2}>{isBotMode ? "BOT" : "P2"}</Text>
+              <Text style={isSwappedColors ? styles.percentTextP1 : styles.percentTextP2}>
+                {p2Percent}
+              </Text>
+              <Text style={isSwappedColors ? styles.scoreValP1 : styles.scoreValP2}>
+                {player2Score}
+              </Text>
+              <Text style={isSwappedColors ? styles.playerLabelP1 : styles.playerLabelP2}>
+                {isBotMode ? "BOT" : "P2"}
+              </Text>
             </View>
           </View>
 

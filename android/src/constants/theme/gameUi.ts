@@ -43,12 +43,12 @@ export const MODAL_OUTCOME = {
     titleOutline: "#2E1B0E",
   },
   botDefeat: {
-    bannerBg: "#D03B20",
-    bannerBorder: "#B92B14",
-    bannerText: "#FFF5DD",
+    bannerBg: "#3A2214",
+    bannerBorder: "#C6905D",
+    bannerText: "#FFF6DC",
     accent: "#C6905D",
-    titleColor: "#F45338",
-    titleShadow: "#991B1B",
+    titleColor: "#FBCB4C",
+    titleShadow: "#BA8253",
     titleOutline: "#2E1B0E",
   },
   p2Victory: {

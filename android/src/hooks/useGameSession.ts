@@ -111,14 +111,13 @@ export function useGameSession(options?: {
 
   const initializeFromLevel = useCallback(
     (lvl: CampaignLevel) => {
-      const activeP1Color =
-        config.player1Color === "black"
-          ? PLAYER_CAPTURE_COLORS.player2
-          : PLAYER_CAPTURE_COLORS.player1;
-      const activeP2Color =
-        config.player1Color === "black"
-          ? PLAYER_CAPTURE_COLORS.player1
-          : PLAYER_CAPTURE_COLORS.player2;
+      const isSwapped = config.player1Color === "yellow";
+      const activeP1Color = isSwapped
+        ? PLAYER_CAPTURE_COLORS.player2
+        : PLAYER_CAPTURE_COLORS.player1;
+      const activeP2Color = isSwapped
+        ? PLAYER_CAPTURE_COLORS.player1
+        : PLAYER_CAPTURE_COLORS.player2;
       const newBoard = createBoardFromLevel(lvl, {
         reservedColors: [activeP1Color, activeP2Color],
       });
@@ -553,7 +552,13 @@ export function useGameSession(options?: {
     historyStats: stats,
     clearHistory: clearStats,
     totalBoxes: board ? computeExtrusionScores(board).totalCells : 0,
-    player1ColorHex: PLAYER_CAPTURE_COLORS.player1,
-    player2ColorHex: PLAYER_CAPTURE_COLORS.player2,
+    player1ColorHex:
+      config.player1Color === "yellow"
+        ? PLAYER_CAPTURE_COLORS.player2
+        : PLAYER_CAPTURE_COLORS.player1,
+    player2ColorHex:
+      config.player1Color === "yellow"
+        ? PLAYER_CAPTURE_COLORS.player1
+        : PLAYER_CAPTURE_COLORS.player2,
   };
 }

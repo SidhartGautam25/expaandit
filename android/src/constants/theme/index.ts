@@ -1,7 +1,7 @@
 export { palette } from "./palette";
 export { withAlpha, hexToRgb, lightenColor } from "./utils";
 export { COLORS, type ColorToken } from "./tokens";
-export { GAME_SCENE, type GamePanelVariant } from "./scene";
+export { GAME_SCENE, GAME_THEME, type GamePanelVariant } from "./scene";
 export { GAME_FONT, GAME_TYPOGRAPHY } from "./gameTypography";
 export {
   EXTRUSION_THEME,

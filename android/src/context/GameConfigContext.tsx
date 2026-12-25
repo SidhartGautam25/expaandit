@@ -11,17 +11,24 @@ import { normalizeCampaignLevelId } from "../registries/campaignLevels";
 
 const CONFIG_STORAGE_KEY = "@cascade_grid_config_v4";
 
+export type Player1ColorChoice = "red" | "yellow";
+
 export interface GameConfig {
   gameMode: "bot" | "pvp";
   campaignLevelId: string;
-  player1Color: "white" | "black";
+  player1Color: Player1ColorChoice;
 }
 
 const DEFAULT_CONFIG: GameConfig = {
   gameMode: "bot",
   campaignLevelId: "campaign-0",
-  player1Color: "white",
+  player1Color: "red",
 };
+
+function normalizePlayer1Color(val: unknown): Player1ColorChoice {
+  if (val === "yellow" || val === "black") return "yellow";
+  return "red";
+}
 
 function parseStoredConfig(raw: string): GameConfig {
   if (!raw || raw === "undefined" || raw === "null") {
@@ -38,7 +45,7 @@ function parseStoredConfig(raw: string): GameConfig {
       campaignLevelId: normalizeCampaignLevelId(
         parsed.campaignLevelId ?? DEFAULT_CONFIG.campaignLevelId
       ),
-      player1Color: parsed.player1Color ?? DEFAULT_CONFIG.player1Color,
+      player1Color: normalizePlayer1Color(parsed.player1Color),
     };
   } catch {
     return DEFAULT_CONFIG;

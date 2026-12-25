@@ -143,4 +143,91 @@ export const GAME_SCENE = {
   accentSoft: ui.peach,
 } as const;
 
+/**
+ * Global game UI theme tokens shared across scorecard, controls, modals, tutorial, and stats.
+ */
+export const GAME_THEME = {
+  surface: {
+    card: "#FFF6DC",
+    cardInner: "#FFF2D2",
+    cardBorder: "#C6905D",
+    cardBevel: "#BA8253",
+    divider: "#E2C9A2",
+    overlay: "rgba(30, 18, 10, 0.62)",
+  },
+  text: {
+    primary: "#2E1B0E",
+    secondary: "#5C3D2E",
+    muted: "#83684D",
+    onDark: "#FFF6DC",
+    onRed: "#FFF5DD",
+    onRedStrong: "#FFFFFF",
+    onGold: "#2E1B0E",
+    onCaramel: "#4A1E00",
+  },
+  button: {
+    caramel: {
+      bg: "#EAA866",
+      border: "#C48248",
+      bevel: "#965222",
+      text: "#4A1E00",
+    },
+    espresso: {
+      bg: "#3A2214",
+      border: "#55331E",
+      bevel: "#22120A",
+      text: "#FFF6DC",
+    },
+    gold: {
+      bg: "#FBCB4C",
+      border: "#D6A327",
+      bevel: "#B07E0A",
+      text: "#2E1B0E",
+    },
+    red: {
+      bg: "#F45338",
+      border: "#D03B20",
+      bevel: "#B92B14",
+      text: "#FFF6DC",
+    },
+    biscuit: {
+      bg: "#FFF2D2",
+      border: "#C6905D",
+      bevel: "#BA8253",
+      text: "#2E1B0E",
+    },
+  },
+  badge: {
+    winBg: "#DCFCE7",
+    winBorder: "#4ADE80",
+    winBevel: "#16A34A",
+    winText: "#15803D",
+    lossBg: "#F45338",
+    lossBorder: "#D03B20",
+    lossText: "#FFF5DD",
+    drawBg: "#FFF2D2",
+    drawBorder: "#C6905D",
+    drawText: "#5C3D2E",
+    tagBg: "#3A2214",
+    tagBorder: "#C6905D",
+    tagText: "#FFF6DC",
+  },
+  player1: {
+    bg: "#F45338",
+    softBg: "#F2CECA",
+    border: "#D03B20",
+    bevel: "#B92B14",
+    text: "#FFFFFF",
+    label: "#FFF5DD",
+  },
+  player2: {
+    bg: "#FBCB4C",
+    softBg: "#F5DB9C",
+    border: "#D6A327",
+    bevel: "#B07E0A",
+    text: "#2E1B0E",
+    label: "#2E1B0E",
+  },
+} as const;
+
 export type GamePanelVariant = keyof typeof GAME_SCENE.panels;
