@@ -1,20 +1,19 @@
 import { palette } from "./palette";
-import { COLORS } from "./tokens";
 import { PLAYER_CAPTURE_COLORS } from "./capture";
 
-/** 3D star / title decoration colors */
+/** 3D star / title decoration colors — warm gold & espresso theme */
 export const STAR_UI = {
-  active: palette.amber[400],
-  activeHighlight: palette.amber[100],
-  shadow: palette.amber[600],
-  outline: palette.amber[700],
-  inactive: palette.slate[300],
-  inactiveShadow: palette.slate[400],
-  inactiveOutline: palette.slate[500],
+  active: "#FBCB4C",
+  activeHighlight: "#FFF2B2",
+  shadow: "#BA8253",
+  outline: "#2E1B0E",
+  inactive: "#E5D3B3",
+  inactiveShadow: "#C6905D",
+  inactiveOutline: "#9E7853",
 } as const;
 
 export const CROWN_UI = {
-  outline: palette.amber[700],
+  outline: "#2E1B0E",
 } as const;
 
 /** Home-screen 3D play button */
@@ -23,62 +22,65 @@ export const PLAY_BUTTON = palette.playButton;
 /** Home-screen circular action buttons */
 export const CIRCLE_BUTTON = palette.circleButton;
 
-/** End-game modal banner & accent presets */
+/** End-game modal banner & accent presets — matched to warm cream/caramel/red/gold theme */
 export const MODAL_OUTCOME = {
   botVictory: {
-    bannerBg: "#6B21A8",
-    bannerBorder: "#C084FC",
-    accent: "#FFB800",
-    titleColor: "#FFC700",
-    titleShadow: "#C45A00",
-    titleOutline: "#7C2D12",
-    bannerText: COLORS.onPrimary,
+    bannerBg: "#3A2214",
+    bannerBorder: "#C6905D",
+    bannerText: "#FFF6DC",
+    accent: "#C6905D",
+    titleColor: "#FBCB4C",
+    titleShadow: "#BA8253",
+    titleOutline: "#2E1B0E",
   },
   p1Victory: {
-    bannerBg: "#1E3A8A",
-    bannerBorder: "#60A5FA",
-    accent: "#3B82F6",
-    titleColor: "#60A5FA",
-    titleShadow: "#1D4ED8",
-    titleOutline: "#172554",
-    bannerText: COLORS.onPrimary,
+    bannerBg: "#F45338",
+    bannerBorder: "#D03B20",
+    bannerText: "#FFF6DC",
+    accent: "#C6905D",
+    titleColor: "#F45338",
+    titleShadow: "#B92B14",
+    titleOutline: "#2E1B0E",
   },
   botDefeat: {
-    bannerBg: "#A81325",
-    bannerBorder: "#FF5266",
-    accent: "#FF334B",
-    titleColor: "#FF334B",
-    titleShadow: "#B91C1C",
-    titleOutline: "#6B000B",
-    bannerText: COLORS.onPrimary,
+    bannerBg: "#D03B20",
+    bannerBorder: "#B92B14",
+    bannerText: "#FFF5DD",
+    accent: "#C6905D",
+    titleColor: "#F45338",
+    titleShadow: "#991B1B",
+    titleOutline: "#2E1B0E",
   },
   p2Victory: {
-    bannerBg: palette.slate[900],
-    bannerBorder: palette.gray[600],
-    accent: palette.slate[800],
-    bannerText: COLORS.onPrimary,
+    bannerBg: "#FBCB4C",
+    bannerBorder: "#D6A327",
+    bannerText: "#2E1B0E",
+    accent: "#C6905D",
+    titleColor: "#FBCB4C",
+    titleShadow: "#B07E0A",
+    titleOutline: "#2E1B0E",
   },
   draw: {
-    bannerBg: palette.gray[700],
-    bannerBorder: palette.gray[500],
-    accent: "#F59E0B",
-    titleColor: "#FFC700",
-    titleShadow: "#C45A00",
-    titleOutline: "#78350F",
-    bannerText: COLORS.onPrimary,
+    bannerBg: "#FFF2D2",
+    bannerBorder: "#C6905D",
+    bannerText: "#2E1B0E",
+    accent: "#C6905D",
+    titleColor: "#EAA866",
+    titleShadow: "#965222",
+    titleOutline: "#2E1B0E",
   },
 } as const;
 
 export const MODAL_UI = {
-  starActive: palette.amber[400],
-  starInactive: COLORS.border,
-  vsBadgeBg: palette.amber[400],
-  vsBadgeBorder: palette.amber[700],
-  vsBadgeText: palette.amber[700],
-  goldButtonBg: palette.amber[400],
-  goldButtonBorder: palette.amber[700],
-  goldButtonText: palette.amber[700],
-  goldButtonShadow: palette.amber[700],
+  starActive: "#FBCB4C",
+  starInactive: "#E5D3B3",
+  vsBadgeBg: "#FFF2D2",
+  vsBadgeBorder: "#C6905D",
+  vsBadgeText: "#2E1B0E",
+  goldButtonBg: "#FBCB4C",
+  goldButtonBorder: "#D6A327",
+  goldButtonText: "#2E1B0E",
+  goldButtonShadow: "#B07E0A",
 } as const;
 
 /** Resolve P2 victory title colors when capture color varies */
@@ -87,8 +89,8 @@ export function getP2VictoryTitleColors(player2ColorHex: string) {
     player2ColorHex.toLowerCase() === PLAYER_CAPTURE_COLORS.player1.toLowerCase() ||
     player2ColorHex.toLowerCase() === palette.slate[50].toLowerCase();
   return {
-    titleColor: player2ColorHex,
-    titleShadow: isLight ? palette.gray[300] : palette.slate[800],
-    titleOutline: isLight ? palette.gray[600] : palette.slate[900],
+    titleColor: "#FBCB4C",
+    titleShadow: isLight ? "#BA8253" : "#B07E0A",
+    titleOutline: "#2E1B0E",
   };
 }
