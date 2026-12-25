@@ -12,12 +12,12 @@ const OPENING_GREEN_BLOCKS: NeutralBlockDef[] = [
  * Stages 21–30: Original stages 11–20 (multi sub-board arenas).
  */
 export const CAMPAIGN_BLUEPRINTS: CampaignBlueprint[] = [
-  // ── Stage 0: Interactive Tutorial ──
+  // ── Stage 0: Interactive Rules Guide ──
   {
     id: "campaign-0",
     campaignNumber: 0,
-    name: "Clibo's Training",
-    description: "Learn tapping, extrusion, and territory rules on the 10×6 board!",
+    name: "How to Play",
+    description: "Interactive 5-step guide: learn your region, how to expand, and the freeze rule!",
     rows: 10,
     cols: 6,
     botDifficulty: 1,

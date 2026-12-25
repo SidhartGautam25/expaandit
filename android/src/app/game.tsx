@@ -19,7 +19,6 @@ import {
   MODAL_UI,
   getP2VictoryTitleColors,
   palette,
-  TYPOGRAPHY,
 } from "../constants/theme";
 import { APP_NAME } from "../constants/app";
 import {
@@ -53,40 +52,46 @@ const PLAYFUL_FONT_SEMIBOLD = Platform.select({
   default: "Fredoka_600SemiBold",
 });
 
-const VICTORY_MASCOTS = require("../../assets/game/victory-mascots.png");
+const VICTORY_MASCOTS = require("../../assets/home/character.png");
 const DEFEAT_MASCOTS = require("../../assets/game/defeat-mascots.png");
 
 interface ConfettiPiece {
-  emoji: string;
+  color: string;
+  size: number;
   left: DimensionValue;
   top: DimensionValue;
   rotate: string;
 }
 
-// Fixed confetti burst — positioned around the top edge of the modal card
+// Crisp themed confetti blocks matching Red, Gold, Slate Blue, Green & Caramel
 const CONFETTI_PIECES: ConfettiPiece[] = [
-  { emoji: "🟦", left: "6%", top: "-4%", rotate: "-18deg" },
-  { emoji: "🟧", left: "86%", top: "-2%", rotate: "22deg" },
-  { emoji: "🟨", left: "18%", top: "-9%", rotate: "12deg" },
-  { emoji: "🟪", left: "74%", top: "-11%", rotate: "-28deg" },
-  { emoji: "🟩", left: "46%", top: "-7%", rotate: "6deg" },
-  { emoji: "🟦", left: "62%", top: "-13%", rotate: "32deg" },
-  { emoji: "🟨", left: "32%", top: "-2%", rotate: "-8deg" },
+  { color: "#F45338", size: 12, left: "8%", top: "-4%", rotate: "-18deg" },
+  { color: "#FBCB4C", size: 13, left: "86%", top: "-3%", rotate: "22deg" },
+  { color: "#4C81A1", size: 11, left: "20%", top: "-9%", rotate: "14deg" },
+  { color: "#34D399", size: 12, left: "74%", top: "-10%", rotate: "-26deg" },
+  { color: "#EAA866", size: 10, left: "46%", top: "-7%", rotate: "8deg" },
+  { color: "#F45338", size: 10, left: "63%", top: "-12%", rotate: "32deg" },
+  { color: "#FBCB4C", size: 11, left: "33%", top: "-2%", rotate: "-10deg" },
 ];
 
 function ConfettiBurst() {
   return (
     <View style={styles.confettiContainer} pointerEvents="none">
       {CONFETTI_PIECES.map((piece, idx) => (
-        <Text
+        <View
           key={idx}
           style={[
             styles.confettiParticle,
-            { left: piece.left, top: piece.top, transform: [{ rotate: piece.rotate }] },
+            {
+              width: piece.size,
+              height: piece.size,
+              backgroundColor: piece.color,
+              left: piece.left,
+              top: piece.top,
+              transform: [{ rotate: piece.rotate }],
+            },
           ]}
-        >
-          {piece.emoji}
-        </Text>
+        />
       ))}
     </View>
   );
@@ -286,6 +291,7 @@ export default function GameScreen() {
 
     let bannerBg: string = MODAL_OUTCOME.draw.bannerBg;
     let bannerBorder: string = MODAL_OUTCOME.draw.bannerBorder;
+    let bannerTextColor: string = MODAL_OUTCOME.draw.bannerText;
     let modalColor: string = MODAL_OUTCOME.draw.accent;
     let titleColor: string = MODAL_OUTCOME.draw.titleColor ?? MODAL_OUTCOME.draw.accent;
     let titleShadow: string = MODAL_OUTCOME.draw.titleShadow ?? MODAL_OUTCOME.draw.accent;
@@ -301,6 +307,7 @@ export default function GameScreen() {
         bannerText = "YOU CRUSHED IT!";
         bannerBg = o.bannerBg;
         bannerBorder = o.bannerBorder;
+        bannerTextColor = o.bannerText;
         modalColor = o.accent;
         titleColor = o.titleColor;
         titleShadow = o.titleShadow;
@@ -339,6 +346,7 @@ export default function GameScreen() {
         bannerText = "PLAYER 1 WINS!";
         bannerBg = o.bannerBg;
         bannerBorder = o.bannerBorder;
+        bannerTextColor = o.bannerText;
         modalColor = o.accent;
         titleColor = o.titleColor;
         titleShadow = o.titleShadow;
@@ -357,6 +365,7 @@ export default function GameScreen() {
         bannerText = "THE BOT WON!";
         bannerBg = o.bannerBg;
         bannerBorder = o.bannerBorder;
+        bannerTextColor = o.bannerText;
         modalColor = o.accent;
         titleColor = o.titleColor;
         titleShadow = o.titleShadow;
@@ -374,7 +383,8 @@ export default function GameScreen() {
         bannerText = "PLAYER 2 WINS!";
         bannerBg = o.bannerBg;
         bannerBorder = o.bannerBorder;
-        modalColor = player2ColorHex;
+        bannerTextColor = o.bannerText;
+        modalColor = o.accent;
         titleColor = p2Title.titleColor;
         titleShadow = p2Title.titleShadow;
         titleOutline = p2Title.titleOutline;
@@ -391,6 +401,7 @@ export default function GameScreen() {
       bannerText = "EQUAL TERRITORY!";
       bannerBg = o.bannerBg;
       bannerBorder = o.bannerBorder;
+      bannerTextColor = o.bannerText;
       modalColor = o.accent;
       titleColor = o.titleColor ?? o.accent;
       titleShadow = o.titleShadow ?? o.accent;
@@ -451,33 +462,48 @@ export default function GameScreen() {
             <View style={styles.modalSubtitleBannerWrap}>
               <View style={styles.modalRibbonTriangleLeft} />
               <View style={[styles.modalSubtitleBanner, { backgroundColor: bannerBg, borderColor: bannerBorder }]}>
-                <Text style={styles.modalSubtitleBannerText}>{bannerText}</Text>
+                <Text style={[styles.modalSubtitleBannerText, { color: bannerTextColor }]}>{bannerText}</Text>
               </View>
               <View style={styles.modalRibbonTriangleRight} />
             </View>
 
             <View style={styles.modalCardsRow}>
-              <View style={[styles.modalCard, styles.modalCardP1]}>
-                <Text style={[styles.modalCardLabel, { color: TYPOGRAPHY.color.player1Soft }]}>
-                  {isBotMode ? "YOU (P1)" : "PLAYER 1"}
-                </Text>
-                <Text style={styles.modalCardVal}>{scores.player1}</Text>
-                <Text style={[styles.modalCardPercent, { color: TYPOGRAPHY.color.player1Soft }]}>{p1Percent}% claimed</Text>
-              </View>
+              {(() => {
+                const isSwappedColors = player1ColorHex === EXTRUSION_THEME.player2.primary;
+                return (
+                  <>
+                    <View style={[styles.modalCard, isSwappedColors ? styles.modalCardP2 : styles.modalCardP1]}>
+                      <Text style={isSwappedColors ? styles.modalCardLabelP2 : styles.modalCardLabelP1}>
+                        {isBotMode ? "YOU (P1)" : "PLAYER 1"}
+                      </Text>
+                      <Text style={isSwappedColors ? styles.modalCardValP2 : styles.modalCardValP1}>
+                        {scores.player1}
+                      </Text>
+                      <Text style={isSwappedColors ? styles.modalCardPercentP2 : styles.modalCardPercentP1}>
+                        {p1Percent}% claimed
+                      </Text>
+                    </View>
 
-              <View style={styles.vsOuter}>
-                <View style={styles.vsStarburst}>
-                  <Text style={styles.vsText}>VS</Text>
-                </View>
-              </View>
+                    <View style={styles.vsOuter}>
+                      <View style={styles.vsStarburst}>
+                        <Text style={styles.vsText}>vs</Text>
+                      </View>
+                    </View>
 
-              <View style={[styles.modalCard, styles.modalCardP2]}>
-                <Text style={[styles.modalCardLabel, { color: TYPOGRAPHY.color.player2 }]}>
-                  {isBotMode ? "BOT (P2)" : "PLAYER 2"}
-                </Text>
-                <Text style={styles.modalCardVal}>{scores.player2}</Text>
-                <Text style={[styles.modalCardPercent, { color: TYPOGRAPHY.color.player2 }]}>{p2Percent}% claimed</Text>
-              </View>
+                    <View style={[styles.modalCard, isSwappedColors ? styles.modalCardP1 : styles.modalCardP2]}>
+                      <Text style={isSwappedColors ? styles.modalCardLabelP1 : styles.modalCardLabelP2}>
+                        {isBotMode ? "BOT (P2)" : "PLAYER 2"}
+                      </Text>
+                      <Text style={isSwappedColors ? styles.modalCardValP1 : styles.modalCardValP2}>
+                        {scores.player2}
+                      </Text>
+                      <Text style={isSwappedColors ? styles.modalCardPercentP1 : styles.modalCardPercentP2}>
+                        {p2Percent}% claimed
+                      </Text>
+                    </View>
+                  </>
+                );
+              })()}
             </View>
 
             {currentCampaignNumber > 0 && isBotMode && (
@@ -488,49 +514,49 @@ export default function GameScreen() {
               </View>
             )}
 
-            {isVictory && (
+            {(isVictory || (winner === 2 && isBotMode)) ? (
               <View style={styles.modalStarsSection}>
                 <View style={styles.modalStarsRow}>
                   {[1, 2, 3].map((starIdx) => {
-                    const active = starIdx <= numStars;
+                    const active = isVictory && starIdx <= numStars;
                     return (
                       <ThreeDStar key={starIdx} active={active} large={isTablet} />
                     );
                   })}
                 </View>
-                <Text style={styles.modalStarMsg}>{starMessage}</Text>
+                <Text style={styles.modalStarMsg}>
+                  {isVictory
+                    ? starMessage
+                    : "SO CLOSE! GIVE IT ANOTHER SHOT!"}
+                </Text>
               </View>
-            )}
-
-            {!isVictory && (
-              <Text style={styles.modalSubtitleText}>
-                {modalSubtitle}
-              </Text>
+            ) : (
+              <View style={styles.modalStarsSection}>
+                <Text style={styles.modalStarMsg}>
+                  {modalSubtitle.toUpperCase()}
+                </Text>
+              </View>
             )}
 
             <View style={styles.modalActions}>
               <Pressable
-                style={[
+                style={({ pressed }) => [
                   styles.modalPrimaryBtn,
-                  isVictory
-                    ? styles.modalPrimaryBtnGold
-                    : (winner === 2 && isBotMode)
-                      ? styles.modalPrimaryBtnRed
-                      : { backgroundColor: modalColor }
+                  styles.modalPrimaryBtnGold,
+                  pressed && styles.btnPressed,
                 ]}
                 onPress={onButtonPress}
               >
-                <Text style={[
-                  styles.modalPrimaryBtnText,
-                  isVictory && styles.modalPrimaryBtnGoldText,
-                  (!isVictory && winner === 2 && isBotMode) && styles.modalPrimaryBtnRedText
-                ]}>
+                <Text style={[styles.modalPrimaryBtnText, styles.modalPrimaryBtnGoldText]}>
                   {buttonText}
                 </Text>
               </Pressable>
 
               <Pressable
-                style={styles.modalSecondaryBtn}
+                style={({ pressed }) => [
+                  styles.modalSecondaryBtn,
+                  pressed && styles.btnPressed,
+                ]}
                 onPress={() => {
                   setShowWinnerModal(false);
                   router.replace("/");
@@ -870,23 +896,26 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: COLORS.overlay,
+    backgroundColor: "rgba(30, 18, 10, 0.62)",
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
   },
   modalContent: {
     width: "100%",
-    maxWidth: 340,
-    backgroundColor: COLORS.cardBackground,
-    borderWidth: 4,
+    maxWidth: 344,
+    backgroundColor: "#FFF6DC",
+    borderWidth: 2,
+    borderColor: "#C6905D",
+    borderBottomWidth: 6,
+    borderBottomColor: "#BA8253",
     borderRadius: 24,
-    padding: 24,
+    padding: 22,
     alignItems: "center",
-    shadowColor: COLORS.shadow,
+    shadowColor: "#2E1B0E",
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.25,
-    shadowRadius: 15,
+    shadowOpacity: 0.28,
+    shadowRadius: 16,
     elevation: 10,
     overflow: "visible",
   },
@@ -895,34 +924,35 @@ const styles = StyleSheet.create({
     padding: 32,
   },
   modalMascots: {
-    width: "90%",
-    height: 135,
-    marginTop: -88,
-    marginBottom: 6,
+    width: "88%",
+    height: 128,
+    marginTop: -80,
+    marginBottom: 4,
     zIndex: 10,
   },
   modalMascotsTablet: {
-    height: 180,
-    marginTop: -115,
-    marginBottom: 10,
+    height: 170,
+    marginTop: -108,
+    marginBottom: 8,
     zIndex: 10,
   },
   modalTitleText: {
     fontFamily: PLAYFUL_FONT_BOLD,
     fontSize: 26,
-    fontWeight: "700",
+    fontWeight: "900",
     textAlign: "center",
     letterSpacing: 2,
-    marginBottom: 20,
+    marginBottom: 18,
     textTransform: "uppercase",
   },
   modalSubtitleText: {
     fontFamily: PLAYFUL_FONT_SEMIBOLD,
-    fontSize: 14,
-    color: COLORS.textMuted,
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: "#5C3D2E",
     textAlign: "center",
-    lineHeight: 20,
-    marginVertical: 16,
+    lineHeight: 19,
+    marginVertical: 14,
     paddingHorizontal: 8,
   },
   modalStatsContainer: {
@@ -930,12 +960,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 16,
-    backgroundColor: COLORS.surfaceMuted,
+    backgroundColor: "#FFF2D2",
     borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 24,
-    borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
+    borderWidth: 1.5,
+    borderColor: "#C6905D",
   },
   modalStatCol: {
     alignItems: "center",
@@ -944,61 +974,59 @@ const styles = StyleSheet.create({
   modalStatLabel: {
     fontFamily: PLAYFUL_FONT_SEMIBOLD,
     fontSize: 10,
-    fontWeight: "600",
+    fontWeight: "700",
     letterSpacing: 1,
     marginBottom: 4,
   },
   modalStatVal: {
     fontFamily: PLAYFUL_FONT_BOLD,
     fontSize: 28,
-    fontWeight: "700",
-    color: COLORS.text,
+    fontWeight: "900",
+    color: "#2E1B0E",
   },
   modalStatVs: {
     fontFamily: PLAYFUL_FONT_BOLD,
     fontSize: 13,
-    fontWeight: "700",
-    color: COLORS.textMuted,
-    opacity: 0.5,
+    fontWeight: "900",
+    color: "#83684D",
   },
   modalActions: {
     width: "100%",
-    gap: 12,
-    marginTop: 8,
+    gap: 10,
+    marginTop: 6,
   },
   modalPrimaryBtn: {
     height: 52,
-    borderRadius: 16,
+    borderRadius: 18,
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 4,
   },
   modalPrimaryBtnText: {
     fontFamily: PLAYFUL_FONT_BOLD,
-    color: COLORS.onPrimary,
+    color: "#FFF6DC",
     fontSize: 15,
-    fontWeight: "700",
-    letterSpacing: 1.5,
+    fontWeight: "900",
+    letterSpacing: 1.2,
+    includeFontPadding: false,
   },
   modalSecondaryBtn: {
-    height: 50,
-    borderRadius: 16,
+    height: 48,
+    borderRadius: 18,
     borderWidth: 1.5,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surfaceMuted,
+    borderColor: "#C6905D",
+    borderBottomWidth: 3.5,
+    borderBottomColor: "#BA8253",
+    backgroundColor: "#FFF2D2",
     justifyContent: "center",
     alignItems: "center",
   },
   modalSecondaryBtnText: {
     fontFamily: PLAYFUL_FONT_BOLD,
-    color: COLORS.textMuted,
+    color: "#2E1B0E",
     fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 1.5,
+    fontWeight: "900",
+    letterSpacing: 1.2,
+    includeFontPadding: false,
   },
   crownWrapper: {
     position: "absolute",
@@ -1008,7 +1036,7 @@ const styles = StyleSheet.create({
   },
   crownEmoji: {
     fontSize: 54,
-    textShadowColor: COLORS.shadowStrong,
+    textShadowColor: "#2E1B0E",
     textShadowOffset: { width: 0, height: 3 },
     textShadowRadius: 4,
   },
@@ -1023,138 +1051,174 @@ const styles = StyleSheet.create({
   },
   confettiParticle: {
     position: "absolute",
-    fontSize: 18,
+    borderRadius: 3,
+    borderWidth: 1,
+    borderColor: "rgba(46, 27, 14, 0.25)",
   },
   modalSubtitleBannerWrap: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 16,
   },
   modalRibbonTriangleLeft: {
     width: 0,
     height: 0,
-    borderTopWidth: 11,
-    borderBottomWidth: 11,
-    borderRightWidth: 10,
+    borderTopWidth: 10,
+    borderBottomWidth: 10,
+    borderRightWidth: 9,
     borderTopColor: "transparent",
     borderBottomColor: "transparent",
-    borderRightColor: COLORS.shadowStrong,
-    opacity: 0.45,
+    borderRightColor: "#965222",
+    opacity: 0.75,
   },
   modalRibbonTriangleRight: {
     width: 0,
     height: 0,
-    borderTopWidth: 11,
-    borderBottomWidth: 11,
-    borderLeftWidth: 10,
+    borderTopWidth: 10,
+    borderBottomWidth: 10,
+    borderLeftWidth: 9,
     borderTopColor: "transparent",
     borderBottomColor: "transparent",
-    borderLeftColor: COLORS.shadowStrong,
-    opacity: 0.45,
+    borderLeftColor: "#965222",
+    opacity: 0.75,
   },
   modalSubtitleBanner: {
-    borderRadius: 20,
-    borderWidth: 2.5,
-    paddingVertical: 6,
-    paddingHorizontal: 20,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
+    paddingVertical: 5,
+    paddingHorizontal: 18,
   },
   modalSubtitleBannerText: {
     fontFamily: PLAYFUL_FONT_BOLD,
-    color: COLORS.onPrimary,
+    color: "#FFF6DC",
     fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1.5,
+    fontWeight: "900",
+    letterSpacing: 1.4,
     textAlign: "center",
+    includeFontPadding: false,
   },
   modalCardsRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     width: "100%",
-    gap: 12,
-    marginBottom: 16,
+    gap: 8,
+    marginBottom: 14,
   },
   modalCard: {
     flex: 1,
-    borderRadius: 16,
-    paddingVertical: 14,
+    borderRadius: 18,
+    paddingVertical: 12,
     paddingHorizontal: 8,
     alignItems: "center",
-    borderWidth: 3,
+    borderWidth: 1.5,
+    borderBottomWidth: 4,
   },
   modalCardP1: {
-    borderColor: COLORS.player1Dark,
-    backgroundColor: COLORS.player1BgMedium,
+    backgroundColor: "#F45338",
+    borderColor: "#D03B20",
+    borderBottomColor: "#B92B14",
   },
   modalCardP2: {
-    borderColor: COLORS.player2Dark,
-    backgroundColor: COLORS.player2BgSoft,
+    backgroundColor: "#FBCB4C",
+    borderColor: "#D6A327",
+    borderBottomColor: "#B07E0A",
   },
-  modalCardLabel: {
+  modalCardLabelP1: {
     fontFamily: PLAYFUL_FONT_SEMIBOLD,
-    fontSize: 10,
-    fontWeight: "600",
-    letterSpacing: 1,
-    marginBottom: 4,
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: "#FFF5DD",
+    letterSpacing: 0.8,
+    marginBottom: 2,
+    includeFontPadding: false,
   },
-  modalCardVal: {
+  modalCardValP1: {
     fontFamily: PLAYFUL_FONT_BOLD,
-    fontSize: 34,
-    fontWeight: "700",
-    color: COLORS.text,
+    fontSize: 32,
+    fontWeight: "900",
+    color: "#FFFFFF",
+    includeFontPadding: false,
   },
-  modalCardPercent: {
+  modalCardPercentP1: {
     fontFamily: PLAYFUL_FONT_SEMIBOLD,
-    fontSize: 10,
-    fontWeight: "600",
-    marginTop: 4,
+    fontSize: 10.5,
+    fontWeight: "700",
+    color: "#FFF5DD",
+    opacity: 0.95,
+    marginTop: 2,
+    includeFontPadding: false,
+  },
+  modalCardLabelP2: {
+    fontFamily: PLAYFUL_FONT_SEMIBOLD,
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: "#2E1B0E",
+    letterSpacing: 0.8,
+    marginBottom: 2,
+    includeFontPadding: false,
+  },
+  modalCardValP2: {
+    fontFamily: PLAYFUL_FONT_BOLD,
+    fontSize: 32,
+    fontWeight: "900",
+    color: "#2E1B0E",
+    includeFontPadding: false,
+  },
+  modalCardPercentP2: {
+    fontFamily: PLAYFUL_FONT_SEMIBOLD,
+    fontSize: 10.5,
+    fontWeight: "700",
+    color: "#2E1B0E",
+    opacity: 0.9,
+    marginTop: 2,
+    includeFontPadding: false,
   },
   modalVsFlash: {
     fontFamily: PLAYFUL_FONT_BOLD,
     fontSize: 14,
-    fontWeight: "700",
-    color: MODAL_UI.starActive,
-    textShadowColor: COLORS.textShadow,
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
+    fontWeight: "900",
+    color: "#2E1B0E",
   },
   modalStagePill: {
-    backgroundColor: "#FFF7ED",
-    borderColor: "#FDE68A",
+    backgroundColor: "#FFF2D2",
+    borderColor: "#C6905D",
     borderWidth: 1.5,
     borderRadius: 14,
-    paddingVertical: 6,
-    paddingHorizontal: 16,
-    marginBottom: 14,
+    paddingVertical: 5,
+    paddingHorizontal: 14,
+    marginBottom: 12,
     alignSelf: "center",
   },
   modalLevelName: {
     fontFamily: PLAYFUL_FONT_BOLD,
     fontSize: 11,
-    fontWeight: "700",
-    color: "#D97706",
-    letterSpacing: 1.2,
+    fontWeight: "900",
+    color: "#2E1B0E",
+    letterSpacing: 1,
     textAlign: "center",
+    includeFontPadding: false,
   },
   modalStarsSection: {
-    backgroundColor: COLORS.surfaceMuted,
+    backgroundColor: "#FFF2D2",
     borderRadius: 16,
     width: "100%",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
-    marginBottom: 20,
+    borderWidth: 1.5,
+    borderColor: "#C6905D",
+    marginBottom: 16,
   },
   modalStarsRow: {
     flexDirection: "row",
     gap: 16,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   modalStar: {
     fontSize: 36,
-    textShadowColor: COLORS.textShadow,
+    textShadowColor: "#2E1B0E",
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 3,
   },
@@ -1167,60 +1231,66 @@ const styles = StyleSheet.create({
   modalStarMsg: {
     fontFamily: PLAYFUL_FONT_BOLD,
     fontSize: 11,
-    fontWeight: "700",
-    color: COLORS.textMuted,
-    letterSpacing: 1,
+    fontWeight: "900",
+    color: "#5C3D2E",
+    letterSpacing: 0.9,
     textAlign: "center",
     marginTop: 4,
   },
   modalPrimaryBtnGold: {
-    backgroundColor: MODAL_UI.goldButtonBg,
-    borderWidth: 2.5,
-    borderColor: MODAL_UI.goldButtonBorder,
-    shadowColor: MODAL_UI.goldButtonShadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.8,
-    shadowRadius: 0,
-    elevation: 4,
+    backgroundColor: "#FBCB4C",
+    borderWidth: 1.5,
+    borderColor: "#D6A327",
+    borderBottomWidth: 4.5,
+    borderBottomColor: "#B07E0A",
+    shadowColor: "#B07E0A",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    elevation: 3,
   },
   modalPrimaryBtnGoldText: {
     fontFamily: PLAYFUL_FONT_BOLD,
-    color: MODAL_UI.goldButtonText,
-    fontWeight: "700",
+    color: "#2E1B0E",
+    fontWeight: "900",
     fontSize: 15,
+    includeFontPadding: false,
   },
   modalPrimaryBtnRed: {
-    backgroundColor: "#FF334B",
-    borderWidth: 2.5,
-    borderColor: "#B91C1C",
-    shadowColor: "#800918",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.8,
-    shadowRadius: 0,
-    elevation: 4,
+    backgroundColor: "#F45338",
+    borderWidth: 1.5,
+    borderColor: "#D03B20",
+    borderBottomWidth: 4.5,
+    borderBottomColor: "#B92B14",
+    shadowColor: "#B92B14",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    elevation: 3,
   },
   modalPrimaryBtnRedText: {
     fontFamily: PLAYFUL_FONT_BOLD,
-    color: "#FFFFFF",
-    fontWeight: "700",
+    color: "#FFF6DC",
+    fontWeight: "900",
     fontSize: 15,
+    includeFontPadding: false,
   },
   titleContainer: {
-    height: 64,
+    height: 60,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 10,
+    marginBottom: 8,
     width: "100%",
   },
   titleContainerLarge: {
-    height: 80,
-    marginBottom: 14,
+    height: 76,
+    marginBottom: 12,
   },
   titleTextBase: {
     position: "absolute",
     fontFamily: PLAYFUL_FONT_BOLD,
-    fontSize: 42,
-    fontWeight: "700",
+    fontSize: 40,
+    fontWeight: "900",
     textAlign: "center",
     letterSpacing: 2,
     textTransform: "uppercase",
@@ -1228,25 +1298,25 @@ const styles = StyleSheet.create({
     right: 0,
   },
   titleTextBaseLarge: {
-    fontSize: 54,
+    fontSize: 52,
   },
   starContainer: {
-    width: 50,
-    height: 50,
+    width: 48,
+    height: 48,
     justifyContent: "center",
     alignItems: "center",
   },
   starContainerLarge: {
-    width: 64,
-    height: 64,
+    width: 62,
+    height: 62,
   },
   starBase: {
     position: "absolute",
-    fontSize: 48,
+    fontSize: 46,
     textAlign: "center",
   },
   starBaseLarge: {
-    fontSize: 60,
+    fontSize: 58,
   },
   starBaseInactive: {
     color: STAR_UI.inactive,
@@ -1280,40 +1350,43 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   vsStarburst: {
-    width: 38,
-    height: 38,
+    width: 34,
+    height: 34,
     backgroundColor: MODAL_UI.vsBadgeBg,
     borderColor: MODAL_UI.vsBadgeBorder,
-    borderWidth: 2.5,
-    borderRadius: 8,
+    borderWidth: 2,
+    borderRadius: 9,
     transform: [{ rotate: "45deg" }],
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: COLORS.shadow,
+    shadowColor: "#BA8253",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.25,
     shadowRadius: 2,
     elevation: 3,
   },
   vsText: {
     fontFamily: PLAYFUL_FONT_BOLD,
-    fontSize: 14,
-    fontWeight: "700",
+    fontSize: 13,
+    fontWeight: "900",
     color: MODAL_UI.vsBadgeText,
     transform: [{ rotate: "-45deg" }],
     letterSpacing: 0.5,
+    includeFontPadding: false,
   },
   leaveModalContent: {
     width: "100%",
     maxWidth: 340,
-    backgroundColor: COLORS.cardBackground,
+    backgroundColor: "#FFF6DC",
     borderRadius: 24,
-    borderWidth: 3,
-    borderColor: COLORS.border,
-    paddingVertical: 28,
-    paddingHorizontal: 24,
+    borderWidth: 2,
+    borderColor: "#C6905D",
+    borderBottomWidth: 5,
+    borderBottomColor: "#BA8253",
+    paddingVertical: 26,
+    paddingHorizontal: 22,
     alignItems: "center",
-    shadowColor: COLORS.shadowStrong,
+    shadowColor: "#2E1B0E",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.28,
     shadowRadius: 16,
@@ -1321,21 +1394,21 @@ const styles = StyleSheet.create({
   },
   leaveModalTitle: {
     fontFamily: PLAYFUL_FONT_BOLD,
-    fontSize: 24,
-    fontWeight: "700",
-    color: COLORS.text,
-    letterSpacing: 0.5,
+    fontSize: 22,
+    fontWeight: "900",
+    color: "#2E1B0E",
+    letterSpacing: 0.4,
     textAlign: "center",
-    marginBottom: 12,
+    marginBottom: 10,
   },
   leaveModalText: {
     fontFamily: PLAYFUL_FONT_SEMIBOLD,
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: "600",
-    color: COLORS.textMuted,
+    color: "#5C3D2E",
     textAlign: "center",
-    marginBottom: 24,
-    lineHeight: 21,
+    marginBottom: 22,
+    lineHeight: 20,
     paddingHorizontal: 4,
   },
   leaveModalActions: {
@@ -1343,47 +1416,49 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   resumeBtn: {
-    height: 52,
-    borderRadius: 14,
-    backgroundColor: MODAL_UI.goldButtonBg,
-    borderWidth: 2,
-    borderColor: MODAL_UI.goldButtonBorder,
+    height: 50,
+    borderRadius: 16,
+    backgroundColor: "#EAA866",
+    borderWidth: 1.5,
+    borderColor: "#C48248",
+    borderBottomWidth: 4,
+    borderBottomColor: "#965222",
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: MODAL_UI.goldButtonShadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 0,
-    elevation: 4,
   },
   resumeBtnPressed: {
     transform: [{ translateY: 2 }],
-    shadowOpacity: 0.15,
+    borderBottomWidth: 2,
   },
   resumeBtnText: {
     fontFamily: PLAYFUL_FONT_BOLD,
-    color: MODAL_UI.goldButtonText,
+    color: "#4A1E00",
     fontSize: 14,
-    fontWeight: "700",
-    letterSpacing: 1.2,
+    fontWeight: "900",
+    letterSpacing: 1.1,
+    includeFontPadding: false,
   },
   leaveNoBtn: {
     height: 48,
-    borderRadius: 14,
-    backgroundColor: COLORS.surfaceMuted,
+    borderRadius: 16,
+    backgroundColor: "#3A2214",
     borderWidth: 1.5,
-    borderColor: COLORS.border,
+    borderColor: "#55331E",
+    borderBottomWidth: 4,
+    borderBottomColor: "#22120A",
     justifyContent: "center",
     alignItems: "center",
   },
   leaveNoBtnPressed: {
-    backgroundColor: COLORS.surfaceStrong,
+    transform: [{ translateY: 2 }],
+    borderBottomWidth: 2,
   },
   leaveNoBtnText: {
     fontFamily: PLAYFUL_FONT_BOLD,
-    color: COLORS.textMuted,
+    color: "#FFF6DC",
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "900",
     letterSpacing: 1,
+    includeFontPadding: false,
   },
 });

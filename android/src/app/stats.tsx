@@ -3,10 +3,9 @@ import { StyleSheet, Text, View, Pressable, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGameHistory } from "../hooks/useGameHistory";
-import { COLORS } from "../constants/theme";
+import { GAME_THEME } from "../constants/theme";
 import { formatPercent } from "../utils/formatting";
 import { GameSceneBackground } from "../components/ui/GameSceneBackground";
-import { VISIBLE_CAMPAIGN_LEVELS } from "../registries/campaignLevels";
 
 export default function StatsScreen() {
   const router = useRouter();
@@ -15,220 +14,225 @@ export default function StatsScreen() {
   if (loading) {
     return (
       <GameSceneBackground style={styles.loadingContainer}>
-        <Text style={styles.loadingText}>Loading statistics...</Text>
+        <View style={styles.loadingCard}>
+          <Text style={styles.loadingText}>Loading statistics...</Text>
+        </View>
       </GameSceneBackground>
     );
   }
+
+  const historyList = stats.history || [];
+  const lastThreeMatches = historyList.slice(0, 3);
 
   const winRate =
     stats.gamesPlayed > 0
       ? formatPercent(stats.player1Wins, stats.gamesPlayed)
       : "0%";
 
-  // Calculate Average Best Capture % across all won levels
+  // Average capture % across winning matches (falls back to levelStats if legacy history is empty)
+  const wonMatches = historyList.filter(
+    (m) => m.winner === 1 && typeof m.player1CapturePercent === "number"
+  );
   const wonLevels = Object.values(stats.levelStats || {}).filter(
     (l) => l.bestCapturePercent > 0
   );
-  const avgBestCapturePercent =
-    wonLevels.length > 0
+  const avgWinCapturePercent =
+    wonMatches.length > 0
       ? Math.round(
-          wonLevels.reduce((sum, l) => sum + l.bestCapturePercent, 0) /
-            wonLevels.length
+          wonMatches.reduce((sum, m) => sum + m.player1CapturePercent, 0) /
+            wonMatches.length
         )
-      : 0;
+      : wonLevels.length > 0
+        ? Math.round(
+            wonLevels.reduce((sum, l) => sum + l.bestCapturePercent, 0) /
+              wonLevels.length
+          )
+        : 0;
 
-  const historyList = stats.history || [];
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/");
+    }
+  };
 
   return (
     <GameSceneBackground>
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.header}>
-          <Pressable style={styles.backButton} onPress={() => router.back()}>
-            <Text style={styles.backText}>← BACK</Text>
-          </Pressable>
-          <Text style={styles.title}>STATISTICS & HISTORY</Text>
-          <View style={styles.placeholder} />
+      <SafeAreaView style={styles.safeArea} edges={["top", "left", "right", "bottom"]}>
+        {/* Game-Themed Top Bar */}
+        <View style={styles.headerWrapper}>
+          <View style={styles.headerBar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              hitSlop={12}
+              style={({ pressed }) => [styles.backButton, pressed && styles.btnPressed]}
+              onPress={handleBack}
+            >
+              <Text style={styles.backText}>◀ BACK</Text>
+            </Pressable>
+
+            <Text style={styles.title}>STATS & HISTORY</Text>
+
+            <View style={styles.headerSpacer} />
+          </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          {/* OVERVIEW METRICS CARD */}
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          {/* BATTLE RECORD CARD */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>PERFORMANCE OVERVIEW</Text>
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.sectionPill}>
+                <Text style={styles.sectionPillText}>BATTLE RECORD</Text>
+              </View>
+            </View>
 
+            {/* Row 1: 3 Equal Stat Boxes */}
             <View style={styles.statsGrid}>
-              <View style={styles.statBox}>
-                <Text style={styles.statLabel}>MATCHES</Text>
-                <Text style={styles.statValue}>{stats.gamesPlayed}</Text>
-                <Text style={styles.statSubText}>Played</Text>
+              <View style={[styles.statPod, styles.statPodBiscuit]}>
+                <Text style={styles.statPodLabel}>GAMES PLAYED</Text>
+                <Text style={styles.statPodValueDark}>{stats.gamesPlayed}</Text>
+                <Text style={styles.statPodSubDark}>TOTAL</Text>
               </View>
 
-              <View style={styles.statBox}>
-                <Text style={styles.statLabel}>WIN RATE</Text>
-                <Text style={[styles.statValue, { color: COLORS.accentGold }]}>
-                  {winRate}
-                </Text>
-                <Text style={styles.statSubText}>{stats.player1Wins} Wins</Text>
+              <View style={[styles.statPod, styles.statPodGold]}>
+                <Text style={styles.statPodLabelDark}>WIN RATE</Text>
+                <Text style={styles.statPodValueDark}>{winRate}</Text>
+                <Text style={styles.statPodSubDark}>SUCCESS</Text>
               </View>
 
-              <View style={styles.statBox}>
-                <Text style={styles.statLabel}>AVG BEST CAPTURE</Text>
-                <Text style={[styles.statValue, { color: "#A6F238" }]}>
-                  {avgBestCapturePercent}%
-                </Text>
-                <Text style={styles.statSubText}>Across Won Levels</Text>
+              <View style={[styles.statPod, styles.statPodWin]}>
+                <Text style={styles.statPodLabelWin}>AVG WIN LAND</Text>
+                <Text style={styles.statPodValueWin}>{avgWinCapturePercent}%</Text>
+                <Text style={styles.statPodSubWin}>AVG CAPTURE</Text>
               </View>
             </View>
 
-            <View style={styles.detailDivider} />
+            {/* Row 2: 3 Equal Outcome Boxes (Victories, Losses, Draws) */}
+            <View style={[styles.statsGrid, styles.statsGridLast]}>
+              <View style={[styles.statPod, styles.statPodP1]}>
+                <Text style={styles.statPodLabelP1}>VICTORIES</Text>
+                <Text style={styles.statPodValueP1}>{stats.player1Wins}</Text>
+                <Text style={styles.statPodSubP1}>YOU WON</Text>
+              </View>
 
-            <View style={styles.detailsRowGroup}>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Player 1 Victories</Text>
-                <Text style={[styles.detailValue, { color: COLORS.player1Light }]}>
-                  {stats.player1Wins}
-                </Text>
+              <View style={[styles.statPod, styles.statPodP2]}>
+                <Text style={styles.statPodLabelDark}>LOSSES</Text>
+                <Text style={styles.statPodValueDark}>{stats.player2Wins}</Text>
+                <Text style={styles.statPodSubDark}>OPPONENT</Text>
               </View>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Opponent Victories</Text>
-                <Text style={[styles.detailValue, { color: COLORS.player2Light }]}>
-                  {stats.player2Wins}
-                </Text>
-              </View>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Draw Games</Text>
-                <Text style={[styles.detailValue, { color: COLORS.text }]}>
-                  {stats.draws}
-                </Text>
+
+              <View style={[styles.statPod, styles.statPodCaramel]}>
+                <Text style={styles.statPodLabelCaramel}>DRAWS</Text>
+                <Text style={styles.statPodValueCaramel}>{stats.draws}</Text>
+                <Text style={styles.statPodSubCaramel}>TIED</Text>
               </View>
             </View>
           </View>
 
-          {/* PER-LEVEL DETAILS CARD */}
+          {/* LAST 3 MATCHES CARD */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>LEVEL PERFORMANCE & BEST CAPTURE</Text>
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.sectionPill}>
+                <Text style={styles.sectionPillText}>LAST 3 MATCHES</Text>
+              </View>
+            </View>
 
-            {VISIBLE_CAMPAIGN_LEVELS.map((lvl, index) => {
-              const levelData = stats.levelStats?.[lvl.id];
-              const gamesPlayed = levelData?.gamesPlayed ?? 0;
-              const wins = levelData?.wins ?? 0;
-              const bestPercent = levelData?.bestCapturePercent ?? 0;
-              const levelWinRate =
-                gamesPlayed > 0 ? Math.round((wins / gamesPlayed) * 100) : 0;
+            {lastThreeMatches.length === 0 ? (
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyTitle}>No Matches Yet</Text>
+                <Text style={styles.emptySub}>
+                  Play a match to see your latest 3 battle results here!
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.historyList}>
+                {lastThreeMatches.map((match, idx) => {
+                  const isWin = match.winner === 1;
+                  const isLoss = match.winner === 2;
+                  const dateStr = new Date(match.timestamp).toLocaleDateString([], {
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  });
 
-              return (
-                <View key={lvl.id} style={styles.levelCardItem}>
-                  <View style={styles.levelHeaderRow}>
-                    <View style={styles.levelBadge}>
-                      <Text style={styles.levelBadgeText}>LVL {lvl.campaignNumber}</Text>
-                    </View>
-                    <Text style={styles.levelNameText}>{lvl.name}</Text>
-                  </View>
-
-                  <View style={styles.levelStatsRow}>
-                    <View style={styles.levelStatCol}>
-                      <Text style={styles.levelStatLabel}>GAMES PLAYED</Text>
-                      <Text style={styles.levelStatVal}>{gamesPlayed}</Text>
-                    </View>
-
-                    <View style={styles.levelStatCol}>
-                      <Text style={styles.levelStatLabel}>WIN RATE</Text>
-                      <Text
-                        style={[
-                          styles.levelStatVal,
-                          { color: wins > 0 ? COLORS.accentGold : COLORS.textMuted },
-                        ]}
-                      >
-                        {gamesPlayed > 0 ? `${levelWinRate}%` : "—"} ({wins}W)
-                      </Text>
-                    </View>
-
-                    <View style={styles.levelStatColRight}>
-                      <Text style={styles.levelStatLabel}>BEST WIN CAPTURE</Text>
-                      {bestPercent > 0 ? (
-                        <View style={styles.bestCaptureBadge}>
-                          <Text style={styles.bestCaptureText}>🏆 {bestPercent}%</Text>
+                  return (
+                    <View key={match.id || idx} style={styles.matchTile}>
+                      <View style={styles.matchTopRow}>
+                        <View style={styles.matchTitleGroup}>
+                          <Text style={styles.matchLevelName} numberOfLines={1}>
+                            {match.levelName}
+                          </Text>
+                          <View style={styles.modeTag}>
+                            <Text style={styles.modeTagText}>
+                              {match.gameMode === "pvp" ? "PVP" : "VS BOT"}
+                            </Text>
+                          </View>
                         </View>
-                      ) : (
-                        <Text style={styles.noWinText}>No Win Yet</Text>
-                      )}
-                    </View>
-                  </View>
 
-                  {index < VISIBLE_CAMPAIGN_LEVELS.length - 1 && (
-                    <View style={styles.itemDivider} />
-                  )}
-                </View>
-              );
-            })}
+                        <View
+                          style={[
+                            styles.resultBadge,
+                            isWin
+                              ? styles.resultWin
+                              : isLoss
+                                ? styles.resultLoss
+                                : styles.resultDraw,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.resultText,
+                              isWin
+                                ? styles.resultTextWin
+                                : isLoss
+                                  ? styles.resultTextLoss
+                                  : styles.resultTextDraw,
+                            ]}
+                          >
+                            {isWin ? "VICTORY" : isLoss ? "DEFEAT" : "DRAW"}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={styles.matchBottomRow}>
+                        <View style={styles.matchScoresWrap}>
+                          <View style={styles.scoreChipP1}>
+                            <Text style={styles.scoreChipTextP1}>
+                              {match.gameMode === "pvp" ? "P1" : "You"} {match.player1Score}
+                            </Text>
+                          </View>
+                          <Text style={styles.matchVs}>vs</Text>
+                          <View style={styles.scoreChipP2}>
+                            <Text style={styles.scoreChipTextP2}>
+                              {match.player2Score} {match.gameMode === "pvp" ? "P2" : "BOT"}
+                            </Text>
+                          </View>
+                          <View style={styles.captureChip}>
+                            <Text style={styles.captureChipText}>
+                              {match.player1CapturePercent}% Land
+                            </Text>
+                          </View>
+                        </View>
+
+                        <Text style={styles.matchDate}>{dateStr}</Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
           </View>
 
-          {/* RECENT MATCH HISTORY */}
-          {historyList.length > 0 && (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>RECENT MATCH HISTORY</Text>
-
-              {historyList.slice(0, 15).map((match, idx) => {
-                const isWin = match.winner === 1;
-                const isLoss = match.winner === 2;
-                const dateStr = new Date(match.timestamp).toLocaleDateString([], {
-                  month: "short",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                });
-
-                return (
-                  <View key={match.id || idx} style={styles.historyRow}>
-                    <View style={styles.historyMain}>
-                      <View style={styles.historyMeta}>
-                        <Text style={styles.historyLevelName}>
-                          {match.levelName}
-                        </Text>
-                        <Text style={styles.historyModeTag}>
-                          {match.gameMode === "pvp" ? "PVP" : "VS BOT"}
-                        </Text>
-                        <Text style={styles.historyDate}>{dateStr}</Text>
-                      </View>
-
-                      <View style={styles.historyScoreRow}>
-                        <Text style={styles.historyScore}>
-                          Pts: {match.player1Score} - {match.player2Score}
-                        </Text>
-                        <Text style={styles.historyCapturePercent}>
-                          ({match.player1CapturePercent}% Land)
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View
-                      style={[
-                        styles.resultBadge,
-                        isWin && styles.resultWin,
-                        isLoss && styles.resultLoss,
-                        !isWin && !isLoss && styles.resultDraw,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.resultText,
-                          isWin && styles.resultTextWin,
-                          isLoss && styles.resultTextLoss,
-                          !isWin && !isLoss && styles.resultTextDraw,
-                        ]}
-                      >
-                        {isWin ? "VICTORY" : isLoss ? "DEFEAT" : "DRAW"}
-                      </Text>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-
-          {/* RESET DATA AREA */}
+          {/* RESET DATA BUTTON */}
           {stats.gamesPlayed > 0 && (
-            <Pressable style={styles.clearButton} onPress={clearStats}>
-              <Text style={styles.clearText}>RESET STATISTICAL HISTORY</Text>
+            <Pressable
+              style={({ pressed }) => [styles.clearButton, pressed && styles.btnPressed]}
+              onPress={clearStats}
+            >
+              <Text style={styles.clearText}>RESET MATCH HISTORY</Text>
             </Pressable>
           )}
         </ScrollView>
@@ -246,291 +250,453 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    padding: 24,
+  },
+  loadingCard: {
+    backgroundColor: GAME_THEME.surface.card,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: GAME_THEME.surface.cardBorder,
+    borderBottomWidth: 4,
+    borderBottomColor: GAME_THEME.surface.cardBevel,
+    paddingHorizontal: 22,
+    paddingVertical: 14,
   },
   loadingText: {
-    color: COLORS.text,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderColor: COLORS.border,
-  },
-  backButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  backText: {
-    color: COLORS.textMuted,
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 1,
-  },
-  title: {
-    color: COLORS.text,
-    fontSize: 16,
-    fontWeight: "900",
-    letterSpacing: 1.5,
-  },
-  placeholder: {
-    width: 60,
-  },
-  scrollContent: {
-    padding: 16,
-    gap: 16,
-  },
-  card: {
-    backgroundColor: COLORS.cardBackground,
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  cardTitle: {
-    fontSize: 11,
-    fontWeight: "800",
-    color: COLORS.textMuted,
-    letterSpacing: 1.5,
-    marginBottom: 14,
-  },
-  statsGrid: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  statBox: {
-    flex: 1,
-    backgroundColor: COLORS.surfaceMuted,
-    borderRadius: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
-  },
-  statLabel: {
-    fontSize: 8,
-    fontWeight: "800",
-    color: COLORS.textMuted,
-    letterSpacing: 0.8,
-    marginBottom: 4,
-    textAlign: "center",
-  },
-  statValue: {
-    fontSize: 22,
-    fontWeight: "900",
-    color: COLORS.text,
-  },
-  statSubText: {
-    fontSize: 9,
-    color: COLORS.textMuted,
-    marginTop: 2,
-  },
-  detailsRowGroup: {
-    marginTop: 6,
-  },
-  detailRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 8,
-  },
-  detailLabel: {
-    color: COLORS.text,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  detailValue: {
+    color: GAME_THEME.text.primary,
     fontSize: 15,
     fontWeight: "800",
   },
-  detailDivider: {
-    height: 1,
-    backgroundColor: COLORS.border,
-    opacity: 0.5,
-    marginVertical: 12,
+  headerWrapper: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 4,
+    zIndex: 10,
   },
-  levelCardItem: {
-    paddingVertical: 10,
-  },
-  levelHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 8,
-  },
-  levelBadge: {
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.15)",
-  },
-  levelBadgeText: {
-    color: COLORS.accentGold,
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.5,
-  },
-  levelNameText: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  levelStatsRow: {
+  headerBar: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: COLORS.surfaceMuted,
-    padding: 10,
-    borderRadius: 8,
+    backgroundColor: GAME_THEME.surface.card,
+    borderWidth: 1.5,
+    borderColor: GAME_THEME.surface.cardBorder,
+    borderBottomWidth: 4,
+    borderBottomColor: GAME_THEME.surface.cardBevel,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    shadowColor: GAME_THEME.surface.cardBevel,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.16,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  levelStatCol: {
-    flex: 1,
+  backButton: {
+    minHeight: 34,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    backgroundColor: GAME_THEME.button.caramel.bg,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: GAME_THEME.button.caramel.border,
+    borderBottomWidth: 3,
+    borderBottomColor: GAME_THEME.button.caramel.bevel,
+    zIndex: 20,
   },
-  levelStatColRight: {
-    alignItems: "flex-end",
-  },
-  levelStatLabel: {
-    fontSize: 8,
-    fontWeight: "800",
-    color: COLORS.textMuted,
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  levelStatVal: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: COLORS.text,
-  },
-  bestCaptureBadge: {
-    backgroundColor: "rgba(166, 242, 56, 0.15)",
-    borderColor: "#A6F238",
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  bestCaptureText: {
-    color: "#A6F238",
-    fontSize: 12,
-    fontWeight: "900",
-  },
-  noWinText: {
-    color: COLORS.textMuted,
+  backText: {
+    color: GAME_THEME.button.caramel.text,
     fontSize: 11,
-    fontStyle: "italic",
+    fontWeight: "900",
+    letterSpacing: 0.8,
+    includeFontPadding: false,
   },
-  itemDivider: {
-    height: 1,
-    backgroundColor: COLORS.border,
-    opacity: 0.3,
-    marginTop: 10,
+  title: {
+    color: GAME_THEME.text.primary,
+    fontSize: 15,
+    fontWeight: "900",
+    letterSpacing: 1,
+    includeFontPadding: false,
   },
-  historyRow: {
+  headerSpacer: {
+    width: 66,
+  },
+  btnPressed: {
+    transform: [{ translateY: 2 }],
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 28,
+    gap: 16,
+  },
+  card: {
+    backgroundColor: GAME_THEME.surface.card,
+    borderRadius: 22,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: GAME_THEME.surface.cardBorder,
+    borderBottomWidth: 5,
+    borderBottomColor: GAME_THEME.surface.cardBevel,
+    shadowColor: GAME_THEME.text.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  sectionHeaderRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.08)",
+    marginBottom: 14,
   },
-  historyMain: {
+  sectionPill: {
+    backgroundColor: GAME_THEME.button.espresso.bg,
+    borderWidth: 1.5,
+    borderColor: GAME_THEME.surface.cardBorder,
+    borderBottomWidth: 3,
+    borderBottomColor: GAME_THEME.button.espresso.bevel,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 14,
+  },
+  sectionPillText: {
+    fontSize: 11,
+    fontWeight: "900",
+    color: GAME_THEME.text.onDark,
+    letterSpacing: 1.2,
+    includeFontPadding: false,
+  },
+  statsGrid: {
+    flexDirection: "row",
+    gap: 9,
+    marginBottom: 10,
+  },
+  statsGridLast: {
+    marginBottom: 0,
+  },
+  statPod: {
     flex: 1,
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    alignItems: "center",
+    borderWidth: 1.5,
+    borderBottomWidth: 4,
+  },
+  statPodBiscuit: {
+    backgroundColor: GAME_THEME.surface.cardInner,
+    borderColor: GAME_THEME.surface.cardBorder,
+    borderBottomColor: GAME_THEME.surface.cardBevel,
+  },
+  statPodGold: {
+    backgroundColor: GAME_THEME.button.gold.bg,
+    borderColor: GAME_THEME.button.gold.border,
+    borderBottomColor: GAME_THEME.button.gold.bevel,
+  },
+  statPodWin: {
+    backgroundColor: GAME_THEME.badge.winBg,
+    borderColor: GAME_THEME.badge.winBorder,
+    borderBottomColor: GAME_THEME.badge.winBevel,
+  },
+  statPodP1: {
+    backgroundColor: GAME_THEME.player1.bg,
+    borderColor: GAME_THEME.player1.border,
+    borderBottomColor: GAME_THEME.player1.bevel,
+  },
+  statPodP2: {
+    backgroundColor: GAME_THEME.player2.bg,
+    borderColor: GAME_THEME.player2.border,
+    borderBottomColor: GAME_THEME.player2.bevel,
+  },
+  statPodCaramel: {
+    backgroundColor: GAME_THEME.button.caramel.bg,
+    borderColor: GAME_THEME.button.caramel.border,
+    borderBottomColor: GAME_THEME.button.caramel.bevel,
+  },
+  statPodLabel: {
+    fontSize: 9,
+    fontWeight: "900",
+    color: GAME_THEME.text.muted,
+    letterSpacing: 0.6,
+    marginBottom: 4,
+    textAlign: "center",
+    includeFontPadding: false,
+  },
+  statPodLabelDark: {
+    fontSize: 9,
+    fontWeight: "900",
+    color: GAME_THEME.text.primary,
+    letterSpacing: 0.6,
+    marginBottom: 4,
+    textAlign: "center",
+    includeFontPadding: false,
+  },
+  statPodLabelWin: {
+    fontSize: 9,
+    fontWeight: "900",
+    color: GAME_THEME.badge.winText,
+    letterSpacing: 0.6,
+    marginBottom: 4,
+    textAlign: "center",
+    includeFontPadding: false,
+  },
+  statPodLabelP1: {
+    fontSize: 9,
+    fontWeight: "900",
+    color: GAME_THEME.player1.label,
+    letterSpacing: 0.6,
+    marginBottom: 4,
+    textAlign: "center",
+    includeFontPadding: false,
+  },
+  statPodLabelCaramel: {
+    fontSize: 9,
+    fontWeight: "900",
+    color: GAME_THEME.button.caramel.text,
+    letterSpacing: 0.6,
+    marginBottom: 4,
+    textAlign: "center",
+    includeFontPadding: false,
+  },
+  statPodValueDark: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: GAME_THEME.text.primary,
+    includeFontPadding: false,
+  },
+  statPodValueWin: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: GAME_THEME.badge.winText,
+    includeFontPadding: false,
+  },
+  statPodValueP1: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: GAME_THEME.player1.text,
+    includeFontPadding: false,
+  },
+  statPodValueCaramel: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: GAME_THEME.button.caramel.text,
+    includeFontPadding: false,
+  },
+  statPodSubDark: {
+    fontSize: 8.5,
+    fontWeight: "800",
+    color: GAME_THEME.text.secondary,
+    marginTop: 3,
+    letterSpacing: 0.5,
+    includeFontPadding: false,
+  },
+  statPodSubWin: {
+    fontSize: 8.5,
+    fontWeight: "800",
+    color: GAME_THEME.badge.winText,
+    marginTop: 3,
+    letterSpacing: 0.5,
+    includeFontPadding: false,
+  },
+  statPodSubP1: {
+    fontSize: 8.5,
+    fontWeight: "800",
+    color: GAME_THEME.player1.label,
+    marginTop: 3,
+    letterSpacing: 0.5,
+    includeFontPadding: false,
+  },
+  statPodSubCaramel: {
+    fontSize: 8.5,
+    fontWeight: "800",
+    color: GAME_THEME.button.caramel.text,
+    marginTop: 3,
+    letterSpacing: 0.5,
+    includeFontPadding: false,
+  },
+  emptyBox: {
+    backgroundColor: GAME_THEME.surface.cardInner,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: GAME_THEME.surface.cardBorder,
+    paddingVertical: 20,
+    paddingHorizontal: 14,
+    alignItems: "center",
     gap: 4,
   },
-  historyMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+  emptyTitle: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: GAME_THEME.text.primary,
   },
-  historyLevelName: {
-    color: COLORS.text,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  historyModeTag: {
-    fontSize: 9,
-    fontWeight: "800",
-    color: COLORS.accentGold,
-    backgroundColor: "rgba(252, 211, 77, 0.1)",
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 4,
-  },
-  historyDate: {
-    fontSize: 10,
-    color: COLORS.textMuted,
-    marginLeft: 4,
-  },
-  historyScoreRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  historyScore: {
+  emptySub: {
     fontSize: 12,
-    fontWeight: "800",
-    color: COLORS.text,
+    fontWeight: "600",
+    color: GAME_THEME.text.secondary,
+    textAlign: "center",
   },
-  historyCapturePercent: {
-    fontSize: 11,
-    color: COLORS.textMuted,
+  historyList: {
+    gap: 10,
+  },
+  matchTile: {
+    backgroundColor: GAME_THEME.surface.cardInner,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: GAME_THEME.surface.cardBorder,
+    borderBottomWidth: 3.5,
+    borderBottomColor: GAME_THEME.surface.cardBevel,
+    padding: 12,
+    gap: 8,
+  },
+  matchTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+  },
+  matchTitleGroup: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+  },
+  matchLevelName: {
+    color: GAME_THEME.text.primary,
+    fontSize: 14,
+    fontWeight: "900",
+    flexShrink: 1,
+    includeFontPadding: false,
+  },
+  modeTag: {
+    backgroundColor: GAME_THEME.badge.tagBg,
+    borderWidth: 1,
+    borderColor: GAME_THEME.badge.tagBorder,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  modeTagText: {
+    fontSize: 9,
+    fontWeight: "900",
+    color: GAME_THEME.badge.tagText,
+    letterSpacing: 0.5,
+    includeFontPadding: false,
   },
   resultBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 3.5,
+    borderRadius: 10,
+    borderWidth: 1.5,
   },
   resultWin: {
-    backgroundColor: "rgba(166, 242, 56, 0.15)",
-    borderColor: "#A6F238",
+    backgroundColor: GAME_THEME.badge.winBg,
+    borderColor: GAME_THEME.badge.winBorder,
   },
   resultLoss: {
-    backgroundColor: "rgba(239, 68, 68, 0.15)",
-    borderColor: "#EF4444",
+    backgroundColor: GAME_THEME.badge.lossBg,
+    borderColor: GAME_THEME.badge.lossBorder,
   },
   resultDraw: {
-    backgroundColor: "rgba(245, 158, 11, 0.15)",
-    borderColor: "#F59E0B",
+    backgroundColor: GAME_THEME.badge.drawBg,
+    borderColor: GAME_THEME.badge.drawBorder,
   },
   resultText: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: "900",
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
+    includeFontPadding: false,
   },
   resultTextWin: {
-    color: "#A6F238",
+    color: GAME_THEME.badge.winText,
   },
   resultTextLoss: {
-    color: "#EF4444",
+    color: GAME_THEME.badge.lossText,
   },
   resultTextDraw: {
-    color: "#F59E0B",
+    color: GAME_THEME.badge.drawText,
+  },
+  matchBottomRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 6,
+  },
+  matchScoresWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    flexWrap: "wrap",
+  },
+  scoreChipP1: {
+    backgroundColor: GAME_THEME.player1.bg,
+    borderWidth: 1,
+    borderColor: GAME_THEME.player1.border,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 9,
+  },
+  scoreChipTextP1: {
+    fontSize: 10.5,
+    fontWeight: "900",
+    color: GAME_THEME.player1.text,
+    includeFontPadding: false,
+  },
+  matchVs: {
+    fontSize: 10,
+    fontWeight: "900",
+    color: GAME_THEME.text.primary,
+    includeFontPadding: false,
+  },
+  scoreChipP2: {
+    backgroundColor: GAME_THEME.player2.bg,
+    borderWidth: 1,
+    borderColor: GAME_THEME.player2.border,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 9,
+  },
+  scoreChipTextP2: {
+    fontSize: 10.5,
+    fontWeight: "900",
+    color: GAME_THEME.player2.text,
+    includeFontPadding: false,
+  },
+  captureChip: {
+    backgroundColor: GAME_THEME.surface.card,
+    borderWidth: 1,
+    borderColor: GAME_THEME.surface.cardBorder,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 9,
+  },
+  captureChipText: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: GAME_THEME.text.secondary,
+    includeFontPadding: false,
+  },
+  matchDate: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: GAME_THEME.text.muted,
+    includeFontPadding: false,
   },
   clearButton: {
-    backgroundColor: COLORS.player2BgSubtle,
-    borderWidth: 1,
-    borderColor: COLORS.player2BorderSubtle,
-    borderRadius: 10,
+    backgroundColor: GAME_THEME.button.red.bg,
+    borderWidth: 1.5,
+    borderColor: GAME_THEME.button.red.border,
+    borderBottomWidth: 4.5,
+    borderBottomColor: GAME_THEME.button.red.bevel,
+    borderRadius: 18,
     paddingVertical: 14,
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 2,
   },
   clearText: {
-    color: COLORS.player2Light,
-    fontSize: 11,
-    fontWeight: "800",
+    color: GAME_THEME.button.red.text,
+    fontSize: 12.5,
+    fontWeight: "900",
     letterSpacing: 1,
+    includeFontPadding: false,
   },
 });

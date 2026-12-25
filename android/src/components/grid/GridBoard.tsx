@@ -130,13 +130,19 @@ function getDarkBorderColor(
 ): string {
   if (box.owner === 1) {
     if (player1ColorHex === EXTRUSION_THEME.player1.primary) {
-      return "#B91C1C"; // Vibrant dark crimson red (darker theme of #F5452E, never black)
+      return "#B91C1C";
+    }
+    if (player1ColorHex === EXTRUSION_THEME.player2.primary) {
+      return "#B45309";
     }
     return darkenColor(player1ColorHex, 0.72);
   }
   if (box.owner === 2) {
     if (player2ColorHex === EXTRUSION_THEME.player2.primary) {
-      return "#B45309"; // Vibrant dark amber / warm ochre (darker theme of #F6AE01, never black)
+      return "#B45309";
+    }
+    if (player2ColorHex === EXTRUSION_THEME.player1.primary) {
+      return "#B91C1C";
     }
     return darkenColor(player2ColorHex, 0.72);
   }
@@ -521,7 +527,16 @@ export function GridBoard({
             if (zone === "void") return null;
 
             const canSpawn = cellMoves.has(row * board.cols + col);
-            const cellBg = zone === "neutral" ? EXTRUSION_THEME.neutral.bg : EXTRUSION_THEME[zone].territoryBg;
+            const isSwappedColors = player1ColorHex === EXTRUSION_THEME.player2.primary;
+            const territoryZone = zone === "neutral"
+              ? null
+              : isSwappedColors
+                ? (zone === "player1" ? "player2" : "player1")
+                : zone;
+            const cellBg =
+              territoryZone === null
+                ? EXTRUSION_THEME.neutral.bg
+                : EXTRUSION_THEME[territoryZone].territoryBg;
             const spawn = canSpawn ? () => {
               setSelection(null);
               (onSpawn ?? onTileTap)(row, col);

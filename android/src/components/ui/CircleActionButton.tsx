@@ -5,7 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 const BUTTON_SIZE = 58;
 const BUTTON_DEPTH = 5;
 
-export type CircleButtonVariant = "blue" | "purple";
+export type CircleButtonVariant = "blue" | "purple" | "amber";
 
 interface CircleActionButtonProps {
   onPress: () => void;
@@ -22,6 +22,10 @@ const PRESETS = {
   purple: {
     colors: ["#C56EFF", "#9B33EB", "#6E15B5"] as const,
     shadow: "#4D0C82",
+  },
+  amber: {
+    colors: ["#FFD34D", "#F59E0B", "#C76B00"] as const,
+    shadow: "#8A4600",
   },
 };
 
@@ -81,6 +85,10 @@ export function StatsIcon() {
   return <MenuIcon />;
 }
 
+export function HelpIcon() {
+  return <Text style={styles.helpIcon}>?</Text>;
+}
+
 const styles = StyleSheet.create({
   wrapper: {
     width: BUTTON_SIZE,
@@ -132,6 +140,16 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 1,
     marginTop: -1,
+  },
+  helpIcon: {
+    fontSize: 25,
+    color: "#FFFFFF",
+    fontWeight: "900",
+    textAlign: "center",
+    textShadowColor: "rgba(0, 0, 0, 0.25)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 1,
+    includeFontPadding: false,
   },
   menuIcon: {
     width: 20,

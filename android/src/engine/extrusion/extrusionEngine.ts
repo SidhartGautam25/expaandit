@@ -480,9 +480,10 @@ export function canExpandBlock(
   board: GameBoard,
   box: GameBox,
   direction: ExtrudeDirection,
-  _player?: Player
+  player?: Player
 ): boolean {
   if (box.frozenBy !== null) return false;
+  if (player !== undefined && box.owner !== null && box.owner !== player) return false;
   return getExpansionPlan(board, box, direction) !== null;
 }
 
@@ -524,11 +525,17 @@ export function canMoveBlock(board: GameBoard, box: GameBox, direction: ExtrudeD
     to.col >= subBoard.c1 && to.col <= subBoard.c2;
 }
 
-/** Each player has access to this same move list on their turn. */
+/**
+ * Legal actions on a turn.
+ * If `player` is provided, excludes expanding the opponent's boxes
+ * (players can expand their own boxes, neutral blue boxes, or slide green blocks,
+ * and clicking an empty tile in the opponent's region spawns a block for that region's owner).
+ */
 export function getLegalExtrusionActions(
   board: GameBoard,
   unlockedWhiteRows = board.unlockedWhiteRows,
-  unlockedWhiteCells = board.unlockedWhiteCells
+  unlockedWhiteCells = board.unlockedWhiteCells,
+  player?: Player
 ): LegalExtrusionAction[] {
   if (isBoardCompletelyFull(board)) return [];
   const moves: LegalExtrusionAction[] = [];
@@ -557,6 +564,8 @@ export function getLegalExtrusionActions(
       continue;
     }
 
+    if (player !== undefined && box.owner !== null && box.owner !== player) continue;
+
     const subBoard = findSubBoardForBox(board, box);
     if (!subBoard) continue;
     const rect = getBlockRect(box);
@@ -580,7 +589,9 @@ export function getActionOwner(
 }
 
 export function hasPlayerOwnLegalMove(board: GameBoard, player: Player): boolean {
-  return getLegalExtrusionActions(board).some((move) => getActionOwner(board, move, player) === player);
+  return getLegalExtrusionActions(board, board.unlockedWhiteRows, board.unlockedWhiteCells, player).some(
+    (move) => getActionOwner(board, move, player) === player
+  );
 }
 
 export function hasAnyPlayableMoveOnBoard(
@@ -589,16 +600,20 @@ export function hasAnyPlayableMoveOnBoard(
   unlockedWhiteCells = board.unlockedWhiteCells
 ): boolean {
   if (isBoardCompletelyFull(board)) return false;
-  return getLegalExtrusionActions(board, unlockedWhiteRows, unlockedWhiteCells).length > 0;
+  return (
+    getLegalExtrusionActions(board, unlockedWhiteRows, unlockedWhiteCells, 1).length > 0 ||
+    getLegalExtrusionActions(board, unlockedWhiteRows, unlockedWhiteCells, 2).length > 0
+  );
 }
 
 export function hasPlayerAnyLegalMove(
   board: GameBoard,
-  _player: Player,
+  player: Player,
   unlockedWhiteRows = board.unlockedWhiteRows,
   unlockedWhiteCells = board.unlockedWhiteCells
 ): boolean {
-  return hasAnyPlayableMoveOnBoard(board, unlockedWhiteRows, unlockedWhiteCells);
+  if (isBoardCompletelyFull(board)) return false;
+  return getLegalExtrusionActions(board, unlockedWhiteRows, unlockedWhiteCells, player).length > 0;
 }
 
 export function unfreezePlayerBlocks(board: GameBoard, finishedPlayer: Player): GameBoard {
@@ -697,12 +712,13 @@ export function executeExtrusion(
   board: GameBoard,
   boxId: string,
   direction: ExtrudeDirection,
-  _player?: Player,
+  player?: Player,
   unlockedWhiteRows = board.unlockedWhiteRows ?? [],
   unlockedWhiteCells = board.unlockedWhiteCells ?? []
 ) {
   const original = board.boxes[boxId];
   if (!original) return null;
+  if (player !== undefined && original.owner !== null && original.owner !== player) return null;
   const plan = getExpansionPlan(board, original, direction);
   if (!plan) return null;
 
@@ -753,7 +769,7 @@ export function executeExtrusionAction(
       return null;
     }
     case "extrude": {
-      const result = executeExtrusion(board, action.boxId, action.direction);
+      const result = executeExtrusion(board, action.boxId, action.direction, player);
       return result ? { board: result.board, changedCells: result.addedCells } : null;
     }
     case "slide": {

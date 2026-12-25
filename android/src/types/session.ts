@@ -50,7 +50,7 @@ export interface ActiveSessionSnapshot {
   timestamp: number;
   levelId: string;
   gameMode: "bot" | "pvp";
-  player1Color?: "white" | "black";
+  player1Color?: "red" | "yellow" | "white" | "black";
   board: GameBoard;
   activePlayer: Player;
   scores: { player1: number; player2: number };
