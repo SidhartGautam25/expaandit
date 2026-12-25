@@ -1,184 +1,322 @@
 import { useState, useCallback, useMemo } from "react";
 import { TUTORIAL_STEPS, TutorialStep } from "./tutorialSteps";
-import { Coord } from "../types/box";
+import { Coord, GameBox } from "../types/box";
 import { GameBoard } from "../types/board";
-import { createBoardFromLevel, cloneBoard } from "../engine/gameEngine";
-import { getCampaignLevel } from "../registries/campaignLevels";
 import { Player } from "../types/game";
+import { TurnState } from "../types/session";
+import { EXTRUSION_THEME, PLAYER_1_PRIMARY, PLAYER_2_PRIMARY } from "../constants/theme/extrusionTheme";
+import {
+  computeUnlockedWhiteState,
+  executeExtrusion,
+  executeSpawn,
+  getLegalExtrusionActions,
+  type ExtrudeDirection,
+  type ExtrusionAction,
+} from "../engine/extrusion/extrusionEngine";
+import { createTurnState } from "../hooks/useTurnState";
+import type { CliboExpression } from "./CliboMascot";
+
+const BOARD_ROWS = 10;
+const BOARD_COLS = 6;
+
+function createEmptyExtrusionBoard(): GameBoard {
+  return {
+    rows: BOARD_ROWS,
+    cols: BOARD_COLS,
+    cellMap: Array.from({ length: BOARD_ROWS }, () => Array<string | null>(BOARD_COLS).fill(null)),
+    boxes: {},
+    unlockedWhiteRows: [],
+    unlockedWhiteCells: [],
+  };
+}
+
+function addBlockToBoard(
+  board: GameBoard,
+  id: string,
+  owner: Player,
+  r1: number,
+  c1: number,
+  r2: number,
+  c2: number,
+  frozenBy: Player | null = null
+): GameBoard {
+  const cells: Coord[] = [];
+  const nextCellMap = board.cellMap.map((row) => [...row]);
+  for (let r = r1; r <= r2; r++) {
+    for (let c = c1; c <= c2; c++) {
+      cells.push({ row: r, col: c });
+      nextCellMap[r][c] = id;
+    }
+  }
+  const box: GameBox = {
+    id,
+    blockType: "standard",
+    size: cells.length,
+    captureThreshold: cells.length,
+    cells,
+    anchor: { row: r1, col: c1 },
+    shape: cells.length === 1 ? "single" : "square",
+    count: cells.length,
+    owner,
+    claimedBy: owner,
+    frozenBy,
+    baseColor: owner === 1 ? PLAYER_1_PRIMARY : PLAYER_2_PRIMARY,
+  };
+  return {
+    ...board,
+    cellMap: nextCellMap,
+    boxes: { ...board.boxes, [id]: box },
+  };
+}
+
+function buildInitialBoardForStep(stepIndex: number): {
+  board: GameBoard;
+  recentMoves: Coord[];
+} {
+  let board = createEmptyExtrusionBoard();
+  const kind = TUTORIAL_STEPS[stepIndex]?.kind ?? "spawn_region";
+
+  switch (kind) {
+    case "spawn_region": {
+      // Opponent block in bottom Yellow region so both territories are obvious
+      board = addBlockToBoard(board, "tut-y-1", 2, 6, 2, 7, 3);
+      return { board, recentMoves: [] };
+    }
+    case "expand_any": {
+      board = addBlockToBoard(board, "tut-r-1", 1, 2, 2, 2, 2);
+      board = addBlockToBoard(board, "tut-y-1", 2, 7, 2, 8, 3);
+      return { board, recentMoves: [] };
+    }
+    case "invade_neutral": {
+      board = addBlockToBoard(board, "tut-r-1", 1, 4, 2, 4, 3);
+      board = addBlockToBoard(board, "tut-y-1", 2, 7, 4, 8, 5);
+      return { board, recentMoves: [] };
+    }
+    case "freeze_gulp": {
+      board = addBlockToBoard(board, "tut-r-1", 1, 4, 2, 4, 3);
+      board = addBlockToBoard(board, "tut-r-side", 1, 5, 1, 5, 1); // 1×1 block: cannot gulp corner of 2×2 Yellow
+      board = addBlockToBoard(board, "tut-y-1", 2, 5, 2, 6, 3);
+      const whiteState = computeUnlockedWhiteState(board);
+      return { board: { ...board, ...whiteState }, recentMoves: [] };
+    }
+    case "full_gulp": {
+      board = addBlockToBoard(board, "tut-r-1", 1, 4, 2, 5, 3);
+      board = addBlockToBoard(board, "tut-r-side", 1, 5, 1, 5, 1);
+      board = addBlockToBoard(board, "tut-y-1", 2, 6, 2, 6, 3, 1); // Already frozen by P1
+      board = addBlockToBoard(board, "tut-y-2", 2, 8, 4, 9, 5);
+      const whiteState = computeUnlockedWhiteState(board);
+      return {
+        board: { ...board, ...whiteState },
+        recentMoves: [{ row: 5, col: 2 }, { row: 5, col: 3 }],
+      };
+    }
+  }
+}
 
 export interface UseTutorialEngineResult {
   currentStepIndex: number;
+  stepAttempt: number;
   totalSteps: number;
   currentStep: TutorialStep;
-  targetCoord: Coord;
   board: GameBoard;
-  lastBotMoves: Set<string>;
+  legalMoves: readonly ExtrusionAction[];
+  recentMoves: Coord[];
+  turn: TurnState;
+  stepCompleted: boolean;
+  warningMessage: string | null;
+  displayTitle: string;
+  displayMessage: string;
+  displayExpression: CliboExpression;
   canGoPrev: boolean;
   canGoNext: boolean;
-  canPerformAction: (row: number, col: number, action: "tap" | "freeze") => boolean;
-  handleActionSuccess: (row: number, col: number, action: "tap" | "freeze") => void;
+  isLastStep: boolean;
+  handleSpawn: (row: number, col: number) => void;
+  handleExtrude: (boxId: string, direction: ExtrudeDirection) => void;
   advanceStep: () => void;
   prevStep: () => void;
-  isTutorialComplete: boolean;
-}
-
-// Standard 4x4 tutorial board (Steps 1–27)
-const INITIAL_TUTORIAL_BOARD: GameBoard = createBoardFromLevel(getCampaignLevel("campaign-0"));
-
-// Specialized board containing 2-box, 3-box, and 4-box plots (Steps 28+)
-const MULTI_CELL_TUTORIAL_BOARD: GameBoard = createBoardFromLevel(getCampaignLevel("campaign-18"));
-
-function getBoardForStepIndex(stepIndex: number): GameBoard {
-  // Steps 28+ (stepIndex >= 27) switch seamlessly to the Multi-Cell Board!
-  if (stepIndex >= 27) {
-    return cloneBoard(MULTI_CELL_TUTORIAL_BOARD);
-  }
-
-  const board = cloneBoard(INITIAL_TUTORIAL_BOARD);
-  const nextBoxes = { ...board.boxes };
-
-  const setBoxState = (
-    r: number,
-    c: number,
-    count: number,
-    owner: Player | null,
-    frozenBy: Player | null = null
-  ) => {
-    for (const box of Object.values(nextBoxes)) {
-      if (box.cells.some((cell) => cell.row === r && cell.col === c)) {
-        nextBoxes[box.id] = { ...box, count, owner, frozenBy };
-        break;
-      }
-    }
-  };
-
-  // Cumulative state applied according to stepIndex (threshold = 3)
-  if (stepIndex >= 1) setBoxState(1, 1, 1, null);
-  if (stepIndex >= 2) setBoxState(1, 2, 1, null);
-  if (stepIndex >= 3) setBoxState(2, 3, 1, null);
-  if (stepIndex >= 4) setBoxState(2, 2, 1, null);
-  if (stepIndex >= 5) setBoxState(1, 1, 2, null);
-  if (stepIndex >= 6) setBoxState(1, 2, 2, null);
-  if (stepIndex >= 7) setBoxState(2, 3, 2, null);
-  if (stepIndex >= 8) setBoxState(2, 2, 2, null);
-  if (stepIndex >= 9) setBoxState(1, 1, 3, 1); // Captured Blue!
-  if (stepIndex >= 10) setBoxState(1, 2, 3, 1); // Captured Blue!
-  if (stepIndex >= 11) setBoxState(2, 3, 3, 2); // Captured Red!
-  if (stepIndex >= 12) setBoxState(2, 2, 3, 2); // Captured Red!
-
-  // Contested boundary plot (2,1):
-  if (stepIndex >= 13) setBoxState(2, 1, 2, null);
-  if (stepIndex >= 15) setBoxState(2, 1, 3, 2); // Bot tap turns plot (2,1) count = 3, owner = Red
-
-  // 2-Territory Expansion (0,3) & Max 2-Territory Cap (3,0):
-  if (stepIndex === 15) setBoxState(0, 3, 2, null);
-  if (stepIndex >= 16) setBoxState(0, 3, 3, 1); // User tap turns plot (0,3) count = 3, owner = 1 (Blue 2nd territory!)
-
-  if (stepIndex === 17) setBoxState(3, 0, 2, null);
-  if (stepIndex >= 18) setBoxState(3, 0, 3, null); // User tap turns plot (3,0) count = 3, owner = null (Uncaptured due to 2-territory cap)
-
-  // Double Count-2 Plot Rules (Steps 20–22, stepIndex 19–21)
-  if (stepIndex >= 19) {
-    setBoxState(0, 1, 2, null);
-    setBoxState(0, 2, 2, null);
-  }
-  if (stepIndex >= 20) {
-    setBoxState(0, 1, 3, 1); // Tap 1 captures plot (0,1) in Blue!
-  }
-  if (stepIndex >= 21) {
-    setBoxState(0, 2, 3, 1); // Tap 2 captures plot (0,2) in Blue!
-  }
-
-  // Freeze mechanics (Steps 23–25, stepIndex 22–24)
-  if (stepIndex >= 22) {
-    setBoxState(1, 3, 2, null); // Plot (1,3) starts at count 2 (uncaptured, touching TWO Blue plots: (0,3) and (1,2))
-  }
-  if (stepIndex >= 23) {
-    setBoxState(1, 3, 2, null, 1); // Long press freezes plot (1,3) at count 2 (frozenBy Blue)
-  }
-  if (stepIndex >= 24) {
-    setBoxState(1, 3, 3, 1, null); // Tap frozen increases count from 2 to 3, converting to normal captured Blue plot!
-  }
-
-  // Decapture mechanics (Steps 26–27, stepIndex 25–26)
-  if (stepIndex >= 26) setBoxState(1, 2, 2, null); // Decaptured from 3 to 2!
-
-  return { ...board, boxes: nextBoxes };
+  resetStep: () => void;
 }
 
 export function useTutorialEngine(onComplete?: () => void): UseTutorialEngineResult {
   const [stepIdx, setStepIdx] = useState(0);
+  const [stepAttempt, setStepAttempt] = useState(0);
+  const [state, setState] = useState<{
+    board: GameBoard;
+    recentMoves: Coord[];
+    stepCompleted: boolean;
+    warningMessage: string | null;
+  }>(() => ({
+    ...buildInitialBoardForStep(0),
+    stepCompleted: false,
+    warningMessage: null,
+  }));
 
-  const currentStep = TUTORIAL_STEPS[stepIdx] ?? TUTORIAL_STEPS[TUTORIAL_STEPS.length - 1];
+  const currentStep = TUTORIAL_STEPS[stepIdx] ?? TUTORIAL_STEPS[0];
 
-  const board = useMemo(() => getBoardForStepIndex(stepIdx), [stepIdx]);
-
-  const lastBotMoves = useMemo(() => {
-    const set = new Set<string>();
-    if (stepIdx === 3 || stepIdx === 7 || stepIdx === 11) set.add("box-(2,3)");
-    if (stepIdx === 4 || stepIdx === 8 || stepIdx === 12) set.add("box-(2,2)");
-    if (stepIdx === 15) set.add("box-(2,1)");
-    return set;
-  }, [stepIdx]);
-
-  const isTargetBox = useCallback(
-    (row: number, col: number) => {
-      return (
-        currentStep.targetCoord.row === row &&
-        currentStep.targetCoord.col === col
-      );
-    },
-    [currentStep]
-  );
-
-  const canPerformAction = useCallback(
-    (row: number, col: number, action: "tap" | "freeze") => {
-      if (currentStep.actionType === "read") return false;
-      return isTargetBox(row, col) && currentStep.actionType === action;
-    },
-    [currentStep, isTargetBox]
-  );
+  const loadStep = useCallback((nextIdx: number) => {
+    const clamped = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, nextIdx));
+    const initial = buildInitialBoardForStep(clamped);
+    setStepIdx(clamped);
+    setStepAttempt((n) => n + 1);
+    setState({
+      board: initial.board,
+      recentMoves: initial.recentMoves,
+      stepCompleted: false,
+      warningMessage: null,
+    });
+  }, []);
 
   const advanceStep = useCallback(() => {
     if (stepIdx < TUTORIAL_STEPS.length - 1) {
-      setStepIdx((prev) => prev + 1);
+      loadStep(stepIdx + 1);
     } else if (onComplete) {
       onComplete();
     }
-  }, [stepIdx, onComplete]);
+  }, [stepIdx, loadStep, onComplete]);
 
   const prevStep = useCallback(() => {
     if (stepIdx > 0) {
-      setStepIdx((prev) => prev - 1);
+      loadStep(stepIdx - 1);
     }
-  }, [stepIdx]);
+  }, [stepIdx, loadStep]);
 
-  const handleActionSuccess = useCallback(
-    (row: number, col: number, action: "tap" | "freeze") => {
-      if (!isTargetBox(row, col) || currentStep.actionType !== action) return;
+  const resetStep = useCallback(() => {
+    loadStep(stepIdx);
+  }, [stepIdx, loadStep]);
 
-      if (stepIdx < TUTORIAL_STEPS.length - 1) {
-        setStepIdx((prev) => prev + 1);
-      } else if (onComplete) {
-        onComplete();
+  const legalMoves = useMemo<readonly ExtrusionAction[]>(() => {
+    if (state.stepCompleted) return [];
+    const all = getLegalExtrusionActions(
+      state.board,
+      state.board.unlockedWhiteRows,
+      state.board.unlockedWhiteCells,
+      1
+    );
+
+    switch (currentStep.kind) {
+      case "spawn_region":
+        return all.filter((m) => m.type === "spawn");
+      case "expand_any":
+        return all.filter(
+          (m) => m.type === "extrude" && state.board.boxes[m.boxId]?.owner === 1
+        );
+      case "invade_neutral":
+      case "freeze_gulp":
+      case "full_gulp":
+        return all.filter(
+          (m) =>
+            m.type === "extrude" &&
+            m.boxId === "tut-r-1" &&
+            m.direction === "down"
+        );
+    }
+  }, [state.board, state.stepCompleted, currentStep.kind]);
+
+  const handleSpawn = useCallback(
+    (row: number, col: number) => {
+      if (state.stepCompleted || currentStep.kind !== "spawn_region") return;
+
+      // Teach the region rule interactively: bottom half belongs to Yellow (Bot)
+      if (row >= state.board.rows / 2) {
+        setState((prev) => ({
+          ...prev,
+          warningMessage:
+            "Watch out! The bottom half is Bot's Yellow region — tapping there gives a block to the Bot. Tap an empty tile in your top Red region!",
+        }));
+        return;
       }
+
+      const result = executeSpawn(state.board, row, col, 1);
+      if (!result) return;
+
+      setState({
+        board: result.board,
+        recentMoves: [{ row, col }],
+        stepCompleted: true,
+        warningMessage: null,
+      });
     },
-    [isTargetBox, currentStep, stepIdx, onComplete]
+    [state.board, state.stepCompleted, currentStep.kind]
   );
+
+  const handleExtrude = useCallback(
+    (boxId: string, direction: ExtrudeDirection) => {
+      if (state.stepCompleted || currentStep.kind === "spawn_region") return;
+
+      const box = state.board.boxes[boxId];
+      if (!box || box.owner !== 1) return;
+
+      if (currentStep.kind !== "expand_any" && direction !== "down") {
+        setState((prev) => ({
+          ...prev,
+          warningMessage: "For this lesson, expand DOWN (▼) to see the rule in action!",
+        }));
+        return;
+      }
+
+      const result = executeExtrusion(state.board, boxId, direction, 1);
+      if (!result) return;
+
+      setState({
+        board: result.board,
+        recentMoves: result.addedCells,
+        stepCompleted: true,
+        warningMessage: null,
+      });
+    },
+    [state.board, state.stepCompleted, currentStep.kind]
+  );
+
+  const turn = useMemo<TurnState>(
+    () => ({
+      ...createTurnState(1),
+      tapsRemaining: state.stepCompleted ? 0 : 1,
+    }),
+    [state.stepCompleted]
+  );
+
+  const displayTitle = state.stepCompleted
+    ? currentStep.completedTitle
+    : currentStep.title;
+
+  const displayMessage = state.warningMessage
+    ? state.warningMessage
+    : state.stepCompleted
+      ? currentStep.completedMessage
+      : currentStep.prompt;
+
+  const displayExpression: CliboExpression = state.warningMessage
+    ? "warning"
+    : state.stepCompleted
+      ? currentStep.completedExpression
+      : currentStep.expression;
 
   return {
     currentStepIndex: stepIdx,
+    stepAttempt,
     totalSteps: TUTORIAL_STEPS.length,
     currentStep,
-    targetCoord: currentStep.targetCoord,
-    board,
-    lastBotMoves,
+    board: state.board,
+    legalMoves,
+    recentMoves: state.recentMoves,
+    turn,
+    stepCompleted: state.stepCompleted,
+    warningMessage: state.warningMessage,
+    displayTitle,
+    displayMessage,
+    displayExpression,
     canGoPrev: stepIdx > 0,
     canGoNext: stepIdx < TUTORIAL_STEPS.length - 1,
-    canPerformAction,
-    handleActionSuccess,
+    isLastStep: stepIdx >= TUTORIAL_STEPS.length - 1,
+    handleSpawn,
+    handleExtrude,
     advanceStep,
     prevStep,
-    isTutorialComplete: stepIdx >= TUTORIAL_STEPS.length - 1,
+    resetStep,
   };
 }
+
+export const TUTORIAL_PLAYER_COLORS = {
+  player1: EXTRUSION_THEME.player1.primary,
+  player2: EXTRUSION_THEME.player2.primary,
+};

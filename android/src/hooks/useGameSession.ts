@@ -45,7 +45,7 @@ export function useGameSession(options?: {
   const { completeCampaignLevel } = useCampaignProgress();
 
   const [activeLevelId, setActiveLevelId] = useState<string>(
-    () => options?.startupLevelId ?? config.campaignLevelId ?? "campaign-1"
+    () => options?.startupLevelId ?? config.campaignLevelId ?? "campaign-0"
   );
   const [activeGameMode, setActiveGameMode] = useState<"bot" | "pvp">(
     () => options?.startupGameMode ?? config.gameMode ?? "bot"
@@ -81,7 +81,7 @@ export function useGameSession(options?: {
   const [scores, setScores] = useState({ player1: 0, player2: 0 });
   const [winner, setWinner] = useState<Player | "draw" | null>(null);
   const [gameStatus, setGameStatus] = useState<GameStatus>("playing");
-  const [turn, setTurn] = useState<TurnState>(() => createTurnState(2));
+  const [turn, setTurn] = useState<TurnState>(() => createTurnState(1));
   const [players, setPlayers] = useState<{
     player1: PlayerState;
     player2: PlayerState;
@@ -436,7 +436,12 @@ export function useGameSession(options?: {
       const chosen = plan[0];
       let nextBoard = chosen ? playAction(chosen, 2) : null;
       if (!nextBoard) {
-        const moves = getLegalExtrusionActions(board);
+        const moves = getLegalExtrusionActions(
+          board,
+          board.unlockedWhiteRows,
+          board.unlockedWhiteCells,
+          2
+        );
         const fallback = moves.find((move) => getActionOwner(board, move, 2) === 2) ?? moves[0];
         nextBoard = fallback ? playAction(fallback, 2) : null;
         plan = [];
@@ -473,8 +478,16 @@ export function useGameSession(options?: {
     playHumanAction({ type: "slide", boxId, direction });
 
   const legalMoves = useMemo(
-    () => board && winner === null && turn.tapsRemaining > 0 ? getLegalExtrusionActions(board) : [],
-    [board, turn.tapsRemaining, winner]
+    () =>
+      board && winner === null && turn.tapsRemaining > 0
+        ? getLegalExtrusionActions(
+            board,
+            board.unlockedWhiteRows,
+            board.unlockedWhiteCells,
+            activePlayer
+          )
+        : [],
+    [board, turn.tapsRemaining, winner, activePlayer]
   );
 
   const activatePower = (powerId: PowerId) => {};

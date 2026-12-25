@@ -18,6 +18,7 @@ import { AppLoadingScreen } from "../components/ui/AppLoadingScreen";
 import {
   CircleActionButton,
   GearIcon,
+  HelpIcon,
   StatsIcon,
 } from "../components/ui/CircleActionButton";
 import { TYPOGRAPHY, COLORS, MODAL_UI } from "../constants/theme";
@@ -76,7 +77,7 @@ export default function HomeScreen() {
   );
 
   const campaignLevel = getCampaignLevel(
-    config.campaignLevelId ?? "campaign-1"
+    config.campaignLevelId ?? "campaign-0"
   );
 
   useEffect(() => {
@@ -217,6 +218,21 @@ export default function HomeScreen() {
             ]}
           >
             <View style={styles.centerActions}>
+              <CircleActionButton
+                variant="amber"
+                onPress={() =>
+                  router.replace({
+                    pathname: "/game",
+                    params: {
+                      levelId: "campaign-0",
+                      gameMode: "bot",
+                    },
+                  })
+                }
+              >
+                <HelpIcon />
+              </CircleActionButton>
+
               <CircleActionButton
                 variant="blue"
                 onPress={() => router.push("/config")}

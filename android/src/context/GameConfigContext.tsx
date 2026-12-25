@@ -19,7 +19,7 @@ export interface GameConfig {
 
 const DEFAULT_CONFIG: GameConfig = {
   gameMode: "bot",
-  campaignLevelId: "campaign-1",
+  campaignLevelId: "campaign-0",
   player1Color: "white",
 };
 

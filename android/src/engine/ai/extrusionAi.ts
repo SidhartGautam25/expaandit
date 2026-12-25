@@ -34,16 +34,16 @@ interface SearchProfile {
 }
 
 const PROFILES: readonly SearchProfile[] = [
-  { depth: 0, actionWidth: 1, turnWidth: 1, replyWidth: 0, transitions: 0, milliseconds: 0, blunderRate: 0.35 },
-  { depth: 0, actionWidth: 1, turnWidth: 1, replyWidth: 0, transitions: 0, milliseconds: 0, blunderRate: 0.35 },
-  { depth: 1, actionWidth: 5, turnWidth: 5, replyWidth: 1, transitions: 140, milliseconds: 110, blunderRate: 0.15 },
-  { depth: 1, actionWidth: 6, turnWidth: 6, replyWidth: 2, transitions: 180, milliseconds: 135, blunderRate: 0.15 },
-  { depth: 1, actionWidth: 7, turnWidth: 7, replyWidth: 3, transitions: 240, milliseconds: 170, blunderRate: 0.15 },
-  { depth: 3, actionWidth: 7, turnWidth: 6, replyWidth: 0, transitions: 1100, milliseconds: 260, blunderRate: 0 },
-  { depth: 3, actionWidth: 8, turnWidth: 7, replyWidth: 0, transitions: 1500, milliseconds: 350, blunderRate: 0 },
-  { depth: 4, actionWidth: 8, turnWidth: 7, replyWidth: 0, transitions: 2100, milliseconds: 460, blunderRate: 0 },
-  { depth: 4, actionWidth: 9, turnWidth: 8, replyWidth: 0, transitions: 2700, milliseconds: 550, blunderRate: 0 },
-  { depth: 4, actionWidth: 10, turnWidth: 9, replyWidth: 0, transitions: 3500, milliseconds: 650, blunderRate: 0 },
+  { depth: 0, actionWidth: 1, turnWidth: 1, replyWidth: 0, transitions: 0, milliseconds: 0, blunderRate: 0.50 },
+  { depth: 0, actionWidth: 1, turnWidth: 1, replyWidth: 0, transitions: 0, milliseconds: 0, blunderRate: 0.25 },
+  { depth: 1, actionWidth: 6, turnWidth: 6, replyWidth: 2, transitions: 160, milliseconds: 110, blunderRate: 0.15 },
+  { depth: 1, actionWidth: 7, turnWidth: 7, replyWidth: 3, transitions: 200, milliseconds: 135, blunderRate: 0.10 },
+  { depth: 1, actionWidth: 8, turnWidth: 8, replyWidth: 4, transitions: 260, milliseconds: 170, blunderRate: 0.05 },
+  { depth: 3, actionWidth: 8, turnWidth: 8, replyWidth: 0, transitions: 1200, milliseconds: 260, blunderRate: 0 },
+  { depth: 3, actionWidth: 9, turnWidth: 9, replyWidth: 0, transitions: 1600, milliseconds: 350, blunderRate: 0 },
+  { depth: 4, actionWidth: 9, turnWidth: 9, replyWidth: 0, transitions: 2200, milliseconds: 460, blunderRate: 0 },
+  { depth: 4, actionWidth: 10, turnWidth: 10, replyWidth: 0, transitions: 2800, milliseconds: 550, blunderRate: 0 },
+  { depth: 5, actionWidth: 11, turnWidth: 11, replyWidth: 0, transitions: 3600, milliseconds: 650, blunderRate: 0 },
 ];
 
 interface ArenaCell {
@@ -53,7 +53,7 @@ interface ArenaCell {
 }
 
 interface Analysis {
-  moves: LegalExtrusionAction[];
+  movesByPlayer: Record<Player, LegalExtrusionAction[]>;
   value: number;
   terminal: boolean;
   pressure: Record<Player, Float32Array>;
@@ -120,7 +120,7 @@ function createSearch(board: GameBoard, player: Player, options: PlanOptions): S
     frontSizes,
     analyses: new WeakMap(),
     turns: new WeakMap(),
-    table: profile.depth === 4 ? new Map() : undefined,
+    table: profile.depth >= 4 ? new Map() : undefined,
     deadline: now + profile.milliseconds,
     nextYield: now + 7,
     transitions: 0,
@@ -168,6 +168,21 @@ function analyze(board: GameBoard, search: Search): Analysis {
   if (cached) return cached;
 
   const moves = getLegalExtrusionActions(board);
+  const movesByPlayer: Record<Player, LegalExtrusionAction[]> = { 1: [], 2: [] };
+  for (const move of moves) {
+    if (move.type === "extrude") {
+      const boxOwner = board.boxes[move.boxId]?.owner ?? null;
+      if (boxOwner === 1) movesByPlayer[1].push(move);
+      else if (boxOwner === 2) movesByPlayer[2].push(move);
+      else {
+        movesByPlayer[1].push(move);
+        movesByPlayer[2].push(move);
+      }
+    } else {
+      movesByPlayer[1].push(move);
+      movesByPlayer[2].push(move);
+    }
+  }
   const scoring = { 1: 0, 2: 0 };
   const invaded = { 1: 0, 2: 0 };
   const mobility = { 1: 0, 2: 0 };
@@ -216,7 +231,7 @@ function analyze(board: GameBoard, search: Search): Analysis {
 
   const player = search.player;
   const rival = opponent(player);
-  const terminal = moves.length === 0;
+  const terminal = movesByPlayer[1].length === 0 && movesByPlayer[2].length === 0;
   const scoreMargin = scoring[player] - scoring[rival];
   const frontControl = margins.length > 1
     ? margins.reduce((sum, margin, front) =>
@@ -233,7 +248,7 @@ function analyze(board: GameBoard, search: Search): Analysis {
       1.5 * (frozenCells[rival] - frozenCells[player]) +
       1.2 * (securedCells[player] - securedCells[rival]);
 
-  const result = { moves, value, terminal, pressure };
+  const result = { movesByPlayer, value, terminal, pressure };
   search.analyses.set(board, result);
   return result;
 }
@@ -335,10 +350,9 @@ function orderActions(
   });
   ranked.sort((a, b) => b.value - a.value);
 
-  // Give the search a chance to test an opponent expansion as preparation for a gulp.
+  // Keep spawn, slide, and neutral-block candidates represented during search pruning.
   const setup = followUp && search.profile.depth >= 3 && width >= 4
     ? [
-        ranked.find(({ action, owner }) => action.type === "extrude" && owner === rival),
         ranked.find(({ action, owner }) => action.type === "spawn" && owner === player),
         ranked.find(({ action }) => action.type === "slide"),
         ranked.find(({ action, owner }) => action.type === "extrude" && owner === null),
@@ -401,7 +415,7 @@ function* generateTurns(
   for (let step = 0; step < actions; step++) {
     const children = new Map<string, TurnCandidate>();
     for (const partial of partials) {
-      const { moves } = analyze(partial.board, search);
+      const moves = analyze(partial.board, search).movesByPlayer[player];
       if (moves.length === 0) {
         children.set(positionKey(partial.board, search), partial);
         continue;
@@ -486,9 +500,10 @@ function* immediateReply(
 ): Generator<void, number> {
   const player = opponent(search.player);
   const analysis = analyze(board, search);
-  if (analysis.terminal) return analysis.value;
+  const moves = analysis.movesByPlayer[player];
+  if (analysis.terminal || moves.length === 0) return analysis.value;
   let value = Infinity;
-  for (const action of orderActions(board, analysis.moves, player, search, search.profile.replyWidth)) {
+  for (const action of orderActions(board, moves, player, search, search.profile.replyWidth)) {
     yield* spendTransition(search);
     const result = executeExtrusionAction(board, action, player);
     if (!result) continue;
@@ -507,8 +522,8 @@ function chooseFallback(
 ): ExtrusionAction[] {
   const plan: ExtrusionAction[] = [];
   for (let step = 0; step < actions; step++) {
-    let { moves } = analyze(board, search);
-    if (search.profile.depth === 0) {
+    let moves = analyze(board, search).movesByPlayer[player];
+    if (search.profile.depth === 0 || random) {
       const scoring = moves.filter((action) => getActionOwner(board, action, player) === player);
       if (scoring.length > 0) moves = scoring;
     }
@@ -594,7 +609,7 @@ export function getBotExtrusionMove(
   difficulty = 3
 ): ExtrusionMove | null {
   const position = unlockedWhiteRows === board.unlockedWhiteRows ? board : { ...board, unlockedWhiteRows };
-  const work = searchPlan(position, player, { tapsRemaining: 2, tapsPerTurn: 2, difficulty });
+  const work = searchPlan(position, player, { tapsRemaining: 1, tapsPerTurn: 1, difficulty });
   for (let result = work.next(); ; result = work.next()) {
     if (result.done) return result.value[0] ? { ...result.value[0], player } : null;
   }

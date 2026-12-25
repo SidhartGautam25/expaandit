@@ -89,7 +89,7 @@ export default function ConfigScreen() {
     reloadProgress,
   } = useCampaignProgress();
 
-  const campaignLevel = getCampaignLevel(config.campaignLevelId ?? "campaign-1");
+  const campaignLevel = getCampaignLevel(config.campaignLevelId ?? "campaign-0");
 
   useFocusEffect(
     React.useCallback(() => {
@@ -180,7 +180,7 @@ export default function ConfigScreen() {
         {config.gameMode === "bot" && (
           <View style={styles.card}>
             <CampaignLevelSelector
-              currentLevelId={config.campaignLevelId ?? "campaign-1"}
+              currentLevelId={config.campaignLevelId ?? "campaign-0"}
               onSelectLevel={(id) => updateConfig({ campaignLevelId: id })}
               highestUnlocked={progress.highestUnlocked}
               completedLevelIds={progress.completedLevelIds}
