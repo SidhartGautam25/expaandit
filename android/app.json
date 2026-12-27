@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Capture It",
-    "slug": "clibo-capture-it",
+    "name": "Expand It",
+    "slug": "clibo-expand-it",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "landcapture",
+    "scheme": "cliboexpandit",
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/images/loading.png",
@@ -16,7 +16,7 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
-      "package": "com.devlooperstudiogames.clibocaptureit",
+      "package": "com.devlooperstudiogames.cliboexpandit",
       "splash": {
         "image": "./assets/images/loading.png",
         "resizeMode": "cover",
