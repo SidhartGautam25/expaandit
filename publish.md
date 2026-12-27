@@ -1,6 +1,6 @@
 # Google Play Store Publishing Guide (Manual Workflow)
 
-This guide walks you step by step through generating a **signed `.aab` (Android App Bundle)** using your existing GitHub Actions workflow and publishing **Capture It** (`com.devlooperstudiogames.clibocaptureit`) to the **Google Play Store** — with no EAS, no complex automation, and no extra signing setup needed.
+This guide walks you step by step through generating a **signed `.aab` (Android App Bundle)** using your existing GitHub Actions workflow and publishing **Expand It** (`com.devlooperstudiogames.cliboexpandit`) to the **Google Play Store** — with no EAS, no complex automation, and no extra signing setup needed.
 
 ---
 
@@ -8,8 +8,8 @@ This guide walks you step by step through generating a **signed `.aab` (Android 
 
 | Item | Location / Value |
 | :--- | :--- |
-| **App Name** | `Capture It` (configured in `android/app.json`) |
-| **Package Name (Application ID)** | `com.devlooperstudiogames.clibocaptureit` |
+| **App Name** | `Expand It` (configured in `android/app.json`) |
+| **Package Name (Application ID)** | `com.devlooperstudiogames.cliboexpandit` |
 | **Current Version** | `version: "1.0.0"`, `versionCode: 1` |
 | **Production Build Workflow** | `.github/workflows/build-production.yml` |
 | **Release Keystore (Upload Key)** | `android/release.keystore` |
@@ -33,7 +33,7 @@ Open `android/app.json` and update these two fields before triggering a new buil
   "expo": {
     "version": "1.0.0",
     "android": {
-      "package": "com.devlooperstudiogames.clibocaptureit",
+      "package": "com.devlooperstudiogames.cliboexpandit",
       "versionCode": 1
     }
   }
@@ -126,7 +126,7 @@ Use the ready-made Play Store assets inside `android/assets/playstore/`:
 2. Click **Create app**.
 
 ### Step 2: Basic App Details
-1. **App name:** `Capture It` (or `Clibo Expand It` — up to 30 characters; update `android/app.json` `"name"` to match if desired).
+1. **App name:** `Expand It` (up to 30 characters; matches `android/app.json` `"name"`).
 2. **Default language:** English (United States) — or your preferred language.
 3. **App or game:** **Game**
 4. **Free or paid:** **Free** (you cannot change a Free app to Paid later).
@@ -146,7 +146,7 @@ In the left menu, go to **Policy → App content** (or follow the **Set up your 
 
 ### Step 4: Set Up Your Main Store Listing
 In the left menu, go to **Grow users → Store presence → Main store listing**:
-1. **App name:** `Capture It` (or `Clibo Expand It`).
+1. **App name:** `Expand It`.
 2. **Short description** (max 80 chars), e.g.:
    `Expand blocks, gulp rivals, freeze threats, and conquer the board!`
 3. **Full description** (max 4000 chars), e.g.: describe the 1-move-per-turn territory rules, rectangle-preserving gulping, the freeze mechanic, 10 plain escalating stages + 20 obstacle/sub-board stages, Level 0 interactive guide, VS Bot & offline 2-player PvP.
@@ -177,9 +177,9 @@ When you create your first release on Play Console, Google Play asks you to acce
 1. In the left menu, go to **Test and release → Testing → Internal testing** (or **Closed testing**, or **Production** if eligible).
 2. Click **Create new release**.
 3. Under **App bundles**, click **Upload** and choose your unzipped **`app-release.aab`** file.
-   - Verify Google Play accepts the upload and shows the package name `com.devlooperstudiogames.clibocaptureit`, `versionCode 1`, and version `1.0.0`.
+   - Verify Google Play accepts the upload and shows the package name `com.devlooperstudiogames.cliboexpandit`, `versionCode 1`, and version `1.0.0`.
 4. **Release name:** e.g. `1 (1.0.0)` (auto-filled).
-5. **Release notes:** e.g. `Initial release of Capture It — 30 stages, Level 0 interactive guide, VS Bot & offline PvP.`
+5. **Release notes:** e.g. `Initial release of Expand It — 30 stages, Level 0 interactive guide, VS Bot & offline PvP.`
 6. Click **Next**.
 7. Fix any **Errors** (warnings are optional to review; errors must be resolved).
 8. Under **Publishing / Countries**, select the countries/regions where your game should be available (if on Production/Closed testing).
@@ -199,6 +199,6 @@ When you create your first release on Play Console, Google Play asks you to acce
 | **"Version code 1 has already been used"** | Increase `android.versionCode` in `android/app.json` (e.g. `2`), commit/push, re-run **Build Android Production**, and upload the new `.aab`. |
 | **"Your feature graphic must not contain an alpha channel"** | Upload `android/assets/playstore/playstore-feature-graphic.png` (24-bit RGB, no alpha), **not** `android/assets/store/...`. |
 | **"You uploaded an APK or Android App Bundle that was signed with an invalid certificate / wrong key"** | Make sure `android/release.keystore` in the repo matches the **first** keystore you ever uploaded with. Never regenerate or overwrite it after your first Play Store upload. |
-| **"Package name doesn't match"** | Keep `android.package` in `android/app.json` fixed as `com.devlooperstudiogames.clibocaptureit`. |
+| **"Package name doesn't match"** | Keep `android.package` in `android/app.json` fixed as `com.devlooperstudiogames.cliboexpandit`. |
 | **App icon on phone looks different from Play Store icon** | Both now use the exact same yellow-and-red smiling faces artwork on `#FFF6DC`: Play Store uses `android/assets/playstore/playstore-icon.png` (`512×512`), and the phone launcher uses `android/assets/images/icon.png` + `android.adaptiveIcon` layers in `android/app.json`. After rebuilding, clear any launcher icon cache or reinstall the app if your phone still shows the old icon. |
 | **New code changes missing in the release build** | In `.github/workflows/build-production.yml`, `-Dorg.gradle.caching=true` / `--build-cache` may reuse cached JS bundles; clear the Actions cache or build with `--no-build-cache` and `npx expo prebuild --clean`. |
