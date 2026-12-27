@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View, Platform } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { GAME_THEME, lightenColor, withAlpha } from "../../constants/theme";
 
 const BUTTON_WIDTH = 255;
 const BUTTON_HEIGHT = 82;
 const CORNER_RADIUS = 30;
+const BEVEL_DEPTH = 5;
 
 const PLAYFUL_FONT_BOLD = Platform.select({
   ios: "Fredoka_700Bold",
@@ -20,6 +22,12 @@ const PLAYFUL_FONT_SEMIBOLD = Platform.select({
   default: "Fredoka_600SemiBold",
 });
 
+const PLAY_GRADIENT = [
+  lightenColor(GAME_THEME.button.red.bg, 0.14),
+  GAME_THEME.button.red.bg,
+  GAME_THEME.button.red.border,
+] as const;
+
 interface PlayButtonProps {
   levelNumber: number;
   subtitle?: string;
@@ -30,15 +38,17 @@ export function PlayButton({ levelNumber, subtitle, onPress }: PlayButtonProps) 
   const [pressed, setPressed] = useState(false);
 
   const formattedSubtitle = subtitle
-    ? subtitle.includes("✦") ? subtitle : `✦ ${subtitle} ✦`
+    ? subtitle.includes("✦")
+      ? subtitle
+      : `✦ ${subtitle} ✦`
     : `✦ Level ${levelNumber} ✦`;
 
   return (
     <View style={styles.wrapper}>
-      {/* 3D Bottom Shadow Lip */}
+      {/* 3D Bottom Bevel Lip */}
       <View style={styles.shadowBase} />
 
-      {/* Button Face with White Border & Tactile Press Feedback */}
+      {/* Button Face with Warm Cream Border & Tactile Press Feedback */}
       <Pressable
         onPress={onPress}
         onPressIn={() => setPressed(true)}
@@ -46,13 +56,15 @@ export function PlayButton({ levelNumber, subtitle, onPress }: PlayButtonProps) 
         style={({ pressed: isPressed }) => [
           styles.face,
           {
-            transform: [{ scale: isPressed || pressed ? 0.96 : 1 }],
-            opacity: isPressed || pressed ? 0.93 : 1,
+            transform: [
+              { translateY: isPressed || pressed ? 3 : 0 },
+              { scale: isPressed || pressed ? 0.98 : 1 },
+            ],
           },
         ]}
       >
         <LinearGradient
-          colors={["#A6F238", "#7ED61D", "#4EA808"]}
+          colors={PLAY_GRADIENT}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
           style={styles.gradient}
@@ -74,7 +86,7 @@ export function PlayButton({ levelNumber, subtitle, onPress }: PlayButtonProps) 
 const styles = StyleSheet.create({
   wrapper: {
     width: BUTTON_WIDTH,
-    height: BUTTON_HEIGHT + 4,
+    height: BUTTON_HEIGHT + BEVEL_DEPTH,
     alignItems: "center",
     justifyContent: "flex-start",
   },
@@ -84,7 +96,9 @@ const styles = StyleSheet.create({
     width: "100%",
     height: BUTTON_HEIGHT,
     borderRadius: CORNER_RADIUS,
-    backgroundColor: "#357904",
+    backgroundColor: GAME_THEME.button.red.bevel,
+    borderWidth: 2,
+    borderColor: GAME_THEME.text.primary,
   },
   face: {
     width: "100%",
@@ -97,8 +111,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderRadius: CORNER_RADIUS,
-    borderWidth: 4.5,
-    borderColor: "#FFFFFF",
+    borderWidth: 3.5,
+    borderColor: GAME_THEME.surface.card,
     overflow: "hidden",
   },
   topShine: {
@@ -107,19 +121,19 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: "38%",
-    backgroundColor: "rgba(255, 255, 255, 0.25)",
+    backgroundColor: withAlpha(GAME_THEME.surface.card, 0.24),
     borderTopLeftRadius: CORNER_RADIUS,
     borderTopRightRadius: CORNER_RADIUS,
   },
   glossPill: {
     position: "absolute",
-    top: 6,
+    top: 7,
     left: 20,
     width: 36,
-    height: 14,
-    borderRadius: 8,
-    backgroundColor: "rgba(255, 255, 255, 0.45)",
-    transform: [{ rotate: "-15deg" }],
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: withAlpha(GAME_THEME.surface.card, 0.42),
+    transform: [{ rotate: "-14deg" }],
   },
   labelColumn: {
     alignItems: "center",
@@ -131,21 +145,21 @@ const styles = StyleSheet.create({
     fontFamily: PLAYFUL_FONT_BOLD,
     fontSize: 38,
     fontWeight: "700",
-    color: "#FFFFFF",
-    letterSpacing: 1,
+    color: GAME_THEME.text.onRedStrong,
+    letterSpacing: 1.5,
     textAlign: "center",
-    textShadowColor: "rgba(35, 80, 5, 0.45)",
+    textShadowColor: withAlpha(GAME_THEME.text.primary, 0.45),
     textShadowOffset: { width: 0, height: 3 },
     textShadowRadius: 0,
   },
   levelSubtitle: {
     fontFamily: PLAYFUL_FONT_SEMIBOLD,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "600",
-    color: "#FFFFFF",
-    letterSpacing: 0.5,
+    color: GAME_THEME.text.onRed,
+    letterSpacing: 0.6,
     textAlign: "center",
-    textShadowColor: "rgba(35, 80, 5, 0.35)",
+    textShadowColor: withAlpha(GAME_THEME.text.primary, 0.35),
     textShadowOffset: { width: 0, height: 1.5 },
     textShadowRadius: 0,
     marginTop: -2,

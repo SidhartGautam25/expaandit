@@ -8,9 +8,9 @@
     "scheme": "cliboexpandit",
     "userInterfaceStyle": "automatic",
     "splash": {
-      "image": "./assets/images/loading.png",
-      "resizeMode": "cover",
-      "backgroundColor": "#5499E7"
+      "image": "./assets/images/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFF6DC"
     },
     "ios": {
       "icon": "./assets/expo.icon"
@@ -18,9 +18,9 @@
     "android": {
       "package": "com.devlooperstudiogames.cliboexpandit",
       "splash": {
-        "image": "./assets/images/loading.png",
-        "resizeMode": "cover",
-        "backgroundColor": "#5499E7"
+        "image": "./assets/images/splash-icon.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#FFF6DC"
       },
       "adaptiveIcon": {
         "backgroundColor": "#FFF6DC",
@@ -41,9 +41,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#5499E7",
-          "image": "./assets/images/loading.png",
-          "resizeMode": "cover"
+          "backgroundColor": "#FFF6DC",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200
         }
       ]
     ],

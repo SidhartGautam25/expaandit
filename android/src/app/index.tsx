@@ -21,7 +21,7 @@ import {
   HelpIcon,
   StatsIcon,
 } from "../components/ui/CircleActionButton";
-import { TYPOGRAPHY, COLORS, MODAL_UI } from "../constants/theme";
+import { GAME_THEME } from "../constants/theme";
 import {
   loadSessionSnapshot,
   clearSessionSnapshot,
@@ -219,7 +219,7 @@ export default function HomeScreen() {
           >
             <View style={styles.centerActions}>
               <CircleActionButton
-                variant="amber"
+                variant="gold"
                 onPress={() =>
                   router.replace({
                     pathname: "/game",
@@ -230,21 +230,21 @@ export default function HomeScreen() {
                   })
                 }
               >
-                <HelpIcon />
+                <HelpIcon color={GAME_THEME.button.gold.text} />
               </CircleActionButton>
 
               <CircleActionButton
-                variant="blue"
+                variant="espresso"
                 onPress={() => router.push("/config")}
               >
-                <GearIcon />
+                <GearIcon color={GAME_THEME.button.espresso.text} />
               </CircleActionButton>
 
               <CircleActionButton
-                variant="purple"
+                variant="caramel"
                 onPress={() => router.push("/stats")}
               >
-                <StatsIcon />
+                <StatsIcon color={GAME_THEME.button.caramel.text} />
               </CircleActionButton>
             </View>
           </View>
@@ -297,7 +297,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#000",
+    backgroundColor: GAME_THEME.surface.card,
     overflow: "hidden",
   },
 
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
 
   modalOverlay: {
     flex: 1,
-    backgroundColor: COLORS.overlay,
+    backgroundColor: GAME_THEME.surface.overlay,
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
@@ -425,14 +425,16 @@ const styles = StyleSheet.create({
   modalContent: {
     width: "100%",
     maxWidth: 340,
-    backgroundColor: COLORS.cardBackground,
+    backgroundColor: GAME_THEME.surface.card,
     borderRadius: 24,
-    borderWidth: 3,
-    borderColor: COLORS.border,
+    borderWidth: 2,
+    borderColor: GAME_THEME.surface.cardBorder,
+    borderBottomWidth: 5,
+    borderBottomColor: GAME_THEME.surface.cardBevel,
     paddingVertical: 28,
     paddingHorizontal: 24,
     alignItems: "center",
-    shadowColor: COLORS.shadowStrong,
+    shadowColor: GAME_THEME.text.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.28,
     shadowRadius: 16,
@@ -442,7 +444,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 22,
     fontWeight: "900",
-    color: COLORS.text,
+    color: GAME_THEME.text.primary,
     letterSpacing: 0.5,
     textAlign: "center",
     marginBottom: 12,
@@ -451,7 +453,7 @@ const styles = StyleSheet.create({
   modalText: {
     fontSize: 14,
     fontWeight: "600",
-    color: COLORS.textMuted,
+    color: GAME_THEME.text.secondary,
     textAlign: "center",
     marginBottom: 24,
     lineHeight: 21,
@@ -465,26 +467,22 @@ const styles = StyleSheet.create({
 
   resumeBtn: {
     height: 52,
-    borderRadius: 14,
-    backgroundColor: MODAL_UI.goldButtonBg,
-    borderWidth: 2,
-    borderColor: MODAL_UI.goldButtonBorder,
+    borderRadius: 16,
+    backgroundColor: GAME_THEME.button.gold.bg,
+    borderWidth: 1.5,
+    borderColor: GAME_THEME.button.gold.border,
+    borderBottomWidth: 4,
+    borderBottomColor: GAME_THEME.button.gold.bevel,
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: MODAL_UI.goldButtonShadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 0,
-    elevation: 4,
   },
 
   resumeBtnPressed: {
     transform: [{ translateY: 2 }],
-    shadowOpacity: 0.15,
   },
 
   resumeBtnText: {
-    color: MODAL_UI.goldButtonText,
+    color: GAME_THEME.button.gold.text,
     fontSize: 14,
     fontWeight: "900",
     letterSpacing: 1.2,
@@ -492,20 +490,22 @@ const styles = StyleSheet.create({
 
   newGameBtn: {
     height: 48,
-    borderRadius: 14,
-    backgroundColor: COLORS.surfaceMuted,
+    borderRadius: 16,
+    backgroundColor: GAME_THEME.button.biscuit.bg,
     borderWidth: 1.5,
-    borderColor: COLORS.border,
+    borderColor: GAME_THEME.button.biscuit.border,
+    borderBottomWidth: 3.5,
+    borderBottomColor: GAME_THEME.button.biscuit.bevel,
     justifyContent: "center",
     alignItems: "center",
   },
 
   newGameBtnPressed: {
-    backgroundColor: COLORS.surfaceStrong,
+    transform: [{ translateY: 2 }],
   },
 
   newGameBtnText: {
-    color: COLORS.textMuted,
+    color: GAME_THEME.text.secondary,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 1,
