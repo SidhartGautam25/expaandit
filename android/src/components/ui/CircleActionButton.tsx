@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { GAME_THEME, lightenColor, withAlpha } from "../../constants/theme";
 
 const BUTTON_SIZE = 58;
-const BUTTON_DEPTH = 5;
+const BUTTON_DEPTH = 4;
 
-export type CircleButtonVariant = "blue" | "purple" | "amber";
+export type CircleButtonVariant = "gold" | "espresso" | "caramel" | "red";
 
 interface CircleActionButtonProps {
   onPress: () => void;
@@ -15,24 +16,48 @@ interface CircleActionButtonProps {
 }
 
 const PRESETS = {
-  blue: {
-    colors: ["#54A6FF", "#1C78E6", "#0D52AB"] as const,
-    shadow: "#093978",
+  gold: {
+    colors: [
+      lightenColor(GAME_THEME.button.gold.bg, 0.22),
+      GAME_THEME.button.gold.bg,
+      GAME_THEME.button.gold.border,
+    ] as const,
+    shadow: GAME_THEME.button.gold.bevel,
+    iconColor: GAME_THEME.button.gold.text,
   },
-  purple: {
-    colors: ["#C56EFF", "#9B33EB", "#6E15B5"] as const,
-    shadow: "#4D0C82",
+  espresso: {
+    colors: [
+      GAME_THEME.button.espresso.border,
+      GAME_THEME.button.espresso.bg,
+      GAME_THEME.button.espresso.bevel,
+    ] as const,
+    shadow: GAME_THEME.text.primary,
+    iconColor: GAME_THEME.button.espresso.text,
   },
-  amber: {
-    colors: ["#FFD34D", "#F59E0B", "#C76B00"] as const,
-    shadow: "#8A4600",
+  caramel: {
+    colors: [
+      lightenColor(GAME_THEME.button.caramel.bg, 0.16),
+      GAME_THEME.button.caramel.bg,
+      GAME_THEME.button.caramel.border,
+    ] as const,
+    shadow: GAME_THEME.button.caramel.bevel,
+    iconColor: GAME_THEME.button.caramel.text,
   },
-};
+  red: {
+    colors: [
+      lightenColor(GAME_THEME.button.red.bg, 0.14),
+      GAME_THEME.button.red.bg,
+      GAME_THEME.button.red.border,
+    ] as const,
+    shadow: GAME_THEME.button.red.bevel,
+    iconColor: GAME_THEME.button.red.text,
+  },
+} as const;
 
 export function CircleActionButton({
   onPress,
   children,
-  variant = "blue",
+  variant = "gold",
   style,
 }: CircleActionButtonProps) {
   const [pressed, setPressed] = useState(false);
@@ -48,8 +73,10 @@ export function CircleActionButton({
         style={({ pressed: isPressed }) => [
           styles.face,
           {
-            transform: [{ scale: isPressed || pressed ? 0.92 : 1 }],
-            opacity: isPressed || pressed ? 0.9 : 1,
+            transform: [
+              { translateY: isPressed || pressed ? 2.5 : 0 },
+              { scale: isPressed || pressed ? 0.96 : 1 },
+            ],
           },
         ]}
       >
@@ -67,32 +94,44 @@ export function CircleActionButton({
   );
 }
 
-export function GearIcon() {
-  return <Text style={styles.gearIcon}>⚙</Text>;
+export function GearIcon({
+  color = GAME_THEME.button.espresso.text,
+}: {
+  color?: string;
+}) {
+  return <Text style={[styles.gearIcon, { color }]}>⚙</Text>;
 }
 
-export function MenuIcon() {
+export function MenuIcon({
+  color = GAME_THEME.button.caramel.text,
+}: {
+  color?: string;
+}) {
   return (
     <View style={styles.menuIcon}>
-      <View style={styles.menuLine} />
-      <View style={styles.menuLine} />
-      <View style={styles.menuLine} />
+      <View style={[styles.menuLine, { backgroundColor: color }]} />
+      <View style={[styles.menuLine, { backgroundColor: color }]} />
+      <View style={[styles.menuLine, { backgroundColor: color }]} />
     </View>
   );
 }
 
-export function StatsIcon() {
-  return <MenuIcon />;
+export function StatsIcon({ color }: { color?: string }) {
+  return <MenuIcon color={color} />;
 }
 
-export function HelpIcon() {
-  return <Text style={styles.helpIcon}>?</Text>;
+export function HelpIcon({
+  color = GAME_THEME.button.gold.text,
+}: {
+  color?: string;
+}) {
+  return <Text style={[styles.helpIcon, { color }]}>?</Text>;
 }
 
 const styles = StyleSheet.create({
   wrapper: {
     width: BUTTON_SIZE,
-    height: BUTTON_SIZE + 3,
+    height: BUTTON_SIZE + BUTTON_DEPTH,
     alignItems: "center",
   },
   shadowBase: {
@@ -101,6 +140,8 @@ const styles = StyleSheet.create({
     width: BUTTON_SIZE,
     height: BUTTON_SIZE,
     borderRadius: BUTTON_SIZE / 2,
+    borderWidth: 1.5,
+    borderColor: GAME_THEME.text.primary,
   },
   face: {
     width: BUTTON_SIZE,
@@ -111,8 +152,8 @@ const styles = StyleSheet.create({
   gradient: {
     flex: 1,
     borderRadius: BUTTON_SIZE / 2,
-    borderWidth: 4,
-    borderColor: "#FFFFFF",
+    borderWidth: 3.5,
+    borderColor: GAME_THEME.surface.card,
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden",
@@ -123,7 +164,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: "40%",
-    backgroundColor: "rgba(255, 255, 255, 0.25)",
+    backgroundColor: withAlpha(GAME_THEME.surface.card, 0.25),
     borderTopLeftRadius: BUTTON_SIZE / 2,
     borderTopRightRadius: BUTTON_SIZE / 2,
   },
@@ -133,22 +174,20 @@ const styles = StyleSheet.create({
   },
   gearIcon: {
     fontSize: 26,
-    color: "#FFFFFF",
     fontWeight: "900",
     textAlign: "center",
-    textShadowColor: "rgba(0, 0, 0, 0.25)",
+    textShadowColor: withAlpha(GAME_THEME.text.primary, 0.22),
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 1,
     marginTop: -1,
   },
   helpIcon: {
     fontSize: 25,
-    color: "#FFFFFF",
     fontWeight: "900",
     textAlign: "center",
-    textShadowColor: "rgba(0, 0, 0, 0.25)",
+    textShadowColor: withAlpha(GAME_THEME.surface.card, 0.35),
     textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 1,
+    textShadowRadius: 0,
     includeFontPadding: false,
   },
   menuIcon: {
@@ -160,10 +199,5 @@ const styles = StyleSheet.create({
     width: 20,
     height: 3.5,
     borderRadius: 2,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "rgba(0, 0, 0, 0.2)",
-    shadowOffset: { width: 0, height: 1 },
-    shadowRadius: 0,
-    shadowOpacity: 1,
   },
 });

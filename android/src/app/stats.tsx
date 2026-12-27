@@ -9,7 +9,7 @@ import { GameSceneBackground } from "../components/ui/GameSceneBackground";
 
 export default function StatsScreen() {
   const router = useRouter();
-  const { stats, loading, clearStats } = useGameHistory();
+  const { stats, loading } = useGameHistory();
 
   if (loading) {
     return (
@@ -225,16 +225,6 @@ export default function StatsScreen() {
               </View>
             )}
           </View>
-
-          {/* RESET DATA BUTTON */}
-          {stats.gamesPlayed > 0 && (
-            <Pressable
-              style={({ pressed }) => [styles.clearButton, pressed && styles.btnPressed]}
-              onPress={clearStats}
-            >
-              <Text style={styles.clearText}>RESET MATCH HISTORY</Text>
-            </Pressable>
-          )}
         </ScrollView>
       </SafeAreaView>
     </GameSceneBackground>
@@ -679,24 +669,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     color: GAME_THEME.text.muted,
-    includeFontPadding: false,
-  },
-  clearButton: {
-    backgroundColor: GAME_THEME.button.red.bg,
-    borderWidth: 1.5,
-    borderColor: GAME_THEME.button.red.border,
-    borderBottomWidth: 4.5,
-    borderBottomColor: GAME_THEME.button.red.bevel,
-    borderRadius: 18,
-    paddingVertical: 14,
-    alignItems: "center",
-    marginTop: 2,
-  },
-  clearText: {
-    color: GAME_THEME.button.red.text,
-    fontSize: 12.5,
-    fontWeight: "900",
-    letterSpacing: 1,
     includeFontPadding: false,
   },
 });

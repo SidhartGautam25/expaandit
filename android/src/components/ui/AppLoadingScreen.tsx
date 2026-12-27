@@ -1,9 +1,17 @@
 import React from "react";
-import { ActivityIndicator, ImageBackground, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { COLORS, GAME_TYPOGRAPHY } from "../../constants/theme";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import { Image } from "expo-image";
+import { APP_NAME } from "../../constants/app";
+import { GAME_THEME } from "../../constants/theme";
 
-const LOADING_IMAGE = require("../../../assets/images/loading.png");
+const SPLASH_ICON = require("../../../assets/images/splash-icon.png");
 
 interface AppLoadingScreenProps {
   message?: string;
@@ -12,24 +20,29 @@ interface AppLoadingScreenProps {
 
 export function AppLoadingScreen({ message, style }: AppLoadingScreenProps) {
   return (
-    <ImageBackground
-      source={LOADING_IMAGE}
-      style={[styles.container, style]}
-      resizeMode="cover"
-    >
-      <SafeAreaView style={styles.contentContainer}>
-        {message ? (
-          <View style={styles.pillContainer}>
-            <ActivityIndicator size="small" color={COLORS.accentGold} style={styles.spinner} />
-            <Text style={styles.message}>{message}</Text>
-          </View>
-        ) : (
-          <View style={styles.pillContainer}>
-            <ActivityIndicator size="small" color={COLORS.accentGold} />
-          </View>
-        )}
-      </SafeAreaView>
-    </ImageBackground>
+    <View style={[styles.container, style]}>
+      <View style={styles.centerContent}>
+        <View style={styles.logoRing}>
+          <Image
+            source={SPLASH_ICON}
+            style={styles.logoImage}
+            contentFit="contain"
+          />
+        </View>
+
+        <Text style={styles.title}>{APP_NAME.toUpperCase()}</Text>
+        <Text style={styles.tagline}>EXPAND • GULP • FREEZE • WIN</Text>
+
+        <View style={styles.pillContainer}>
+          <ActivityIndicator
+            size="small"
+            color={GAME_THEME.player1.bg}
+            style={message ? styles.spinner : undefined}
+          />
+          {message ? <Text style={styles.message}>{message}</Text> : null}
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -38,38 +51,70 @@ const styles = StyleSheet.create({
     flex: 1,
     width: "100%",
     height: "100%",
-    justifyContent: "flex-end",
+    justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#5499E7",
+    backgroundColor: GAME_THEME.surface.card,
   },
-  contentContainer: {
-    width: "100%",
+  centerContent: {
     alignItems: "center",
-    paddingBottom: 48,
-    paddingHorizontal: 24,
+    paddingHorizontal: 32,
+  },
+  logoRing: {
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    backgroundColor: GAME_THEME.surface.cardInner,
+    borderWidth: 2.5,
+    borderColor: GAME_THEME.player2.border,
+    borderBottomWidth: 5,
+    borderBottomColor: GAME_THEME.player2.bevel,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 20,
+    shadowColor: GAME_THEME.surface.cardBevel,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  logoImage: {
+    width: 82,
+    height: 82,
+  },
+  title: {
+    fontFamily: "Fredoka_700Bold",
+    fontSize: 32,
+    fontWeight: "900",
+    color: GAME_THEME.text.primary,
+    letterSpacing: 5,
+  },
+  tagline: {
+    fontFamily: "Fredoka_600SemiBold",
+    fontSize: 11,
+    fontWeight: "700",
+    color: GAME_THEME.player1.border,
+    letterSpacing: 2,
+    marginTop: 6,
+    marginBottom: 32,
   },
   pillContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(255, 251, 245, 0.92)",
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 24,
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    shadowColor: COLORS.shadowStrong,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
+    backgroundColor: GAME_THEME.surface.cardInner,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: GAME_THEME.surface.cardBorder,
   },
   spinner: {
     marginRight: 10,
   },
   message: {
-    ...GAME_TYPOGRAPHY.body,
-    color: COLORS.text,
-    fontSize: 14,
+    fontFamily: "Fredoka_600SemiBold",
+    color: GAME_THEME.text.secondary,
+    fontSize: 12,
     fontWeight: "700",
+    letterSpacing: 0.8,
   },
 });
